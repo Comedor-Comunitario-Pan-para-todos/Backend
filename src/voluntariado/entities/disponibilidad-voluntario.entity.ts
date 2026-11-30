@@ -5,6 +5,7 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
   Unique,
   UpdateDateColumn,
@@ -12,6 +13,7 @@ import {
 import { EstadoDisponibilidadEnum } from '../enums/estado-disponibilidad.enum.js';
 import { ConvocatoriaTurno } from './convocatoria-turno.entity.js';
 import { Usuario } from '../../usuarios/entities/usuario.entity.js';
+import { AsignacionTarea } from './asignacion-tarea.entity.js';
 
 @Entity('disponibilidades_voluntarios')
 @Unique(['convocatoriaId', 'voluntarioUsuarioId']) // Restricción crítica: no duplicar postulación a la misma convocatoria
@@ -47,6 +49,9 @@ export class DisponibilidadVoluntario {
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   observaciones?: string | null;
+
+  @OneToOne(() => AsignacionTarea, (asig) => asig.disponibilidad)
+  asignacionTarea?: AsignacionTarea;
 
   @CreateDateColumn()
   fechaRegistro: Date;
