@@ -7,6 +7,7 @@ import { ExcepcionEntrega } from './entities/excepcion-entrega.entity.js';
 import { ExcepcionesEntregaController } from './excepciones-entrega.controller.js';
 import { RegistrarExcepcionEntregaUseCase } from './application/use-cases/registrar-excepcion-entrega.use-case.js';
 import { ConsultarExcepcionesUseCase } from './application/use-cases/consultar-excepciones.use-case.js';
+import { ConsultarAutorizadoresUseCase } from './application/use-cases/consultar-autorizadores.use-case.js';
 import { EXCEPCION_ENTREGA_REPOSITORY_PORT } from './domain/ports/excepcion-entrega-repository.port.js';
 import { ExcepcionEntregaTypeOrmAdapter } from './infrastructure/adapters/out/persistence/excepcion-entrega-typeorm.adapter.js';
 
@@ -21,6 +22,7 @@ import { ExcepcionEntregaTypeOrmAdapter } from './infrastructure/adapters/out/pe
   providers: [
     RegistrarExcepcionEntregaUseCase,
     ConsultarExcepcionesUseCase,
+    ConsultarAutorizadoresUseCase,
     {
       provide: EXCEPCION_ENTREGA_REPOSITORY_PORT,
       useClass: ExcepcionEntregaTypeOrmAdapter,
@@ -29,6 +31,7 @@ import { ExcepcionEntregaTypeOrmAdapter } from './infrastructure/adapters/out/pe
   exports: [
     RegistrarExcepcionEntregaUseCase,
     ConsultarExcepcionesUseCase,
+    ConsultarAutorizadoresUseCase,
     EXCEPCION_ENTREGA_REPOSITORY_PORT,
     TypeOrmModule,
   ],
