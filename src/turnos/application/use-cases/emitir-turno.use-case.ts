@@ -57,7 +57,7 @@ export class EmitirTurnoUseCase {
     const numeroTurno = await this.turnoRepo.obtenerSiguienteNumeroTurno(fecha);
 
     // 5. Asentar el turno en estado EN_ESPERA (HU-26 Criterio 3)
-    return await this.turnoRepo.save({
+    const turnoGuardado = await this.turnoRepo.save({
       fecha,
       numeroTurno,
       beneficiarioId,
@@ -65,5 +65,31 @@ export class EmitirTurnoUseCase {
       horaLlegada,
       estado: EstadoTurnoEnum.EN_ESPERA,
     });
+
+    if (!turnoGuardado.beneficiario) {
+      return new TurnoModel(
+        turnoGuardado.id,
+        turnoGuardado.fecha,
+        turnoGuardado.numeroTurno,
+        turnoGuardado.beneficiarioId,
+        turnoGuardado.emitidoPorUsuarioId,
+        turnoGuardado.horaLlegada,
+        turnoGuardado.estado,
+        turnoGuardado.horaAtencion,
+        turnoGuardado.motivoCancelacion,
+        turnoGuardado.createdAt,
+        turnoGuardado.updatedAt,
+        {
+          id: beneficiario.id,
+          nombres: beneficiario.nombres,
+          apellidos: beneficiario.apellidos,
+          numeroDocumento: beneficiario.numeroDocumento,
+          tipoDocumento: beneficiario.tipoDocumento,
+        },
+        turnoGuardado.emitidoPor,
+      );
+    }
+
+    return turnoGuardado;
   }
 }
