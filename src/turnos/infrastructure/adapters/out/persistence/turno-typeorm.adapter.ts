@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EstadoTurnoEnum } from '../../../../enums/estado-turno.enum.js';
@@ -50,10 +50,27 @@ export class TurnoTypeOrmAdapter implements TurnoRepositoryPort {
   }
 
   async save(data: Partial<TurnoModel>): Promise<TurnoModel> {
-    const entidad = this.repo.create(data as Partial<TurnoAtencion>);
-    const guardado = await this.repo.save(entidad);
-    const completo = await this.findById(guardado.id);
-    return completo ?? this.toModel(guardado);
+    try {
+      const entidad = this.repo.create(data as Partial<TurnoAtencion>);
+      const guardado = await this.repo.save(entidad);
+      const completo = await this.findById(guardado.id);
+      return completo ?? this.toModel(guardado);
+    } catch (error: any) {
+      const isDuplicate =
+        error?.code === 'ER_DUP_ENTRY' ||
+        error?.errno === 1062 ||
+        error?.message?.includes('Duplicate entry') ||
+        (error?.name === 'QueryFailedError' && error?.message?.includes('UQ_'));
+
+      if (isDuplicate) {
+        throw new ConflictException({
+          statusCode: 409,
+          message: 'El beneficiario ya cuenta con turno asignado para la jornada de hoy',
+          error: 'Conflict',
+        });
+      }
+      throw error;
+    }
   }
 
   async obtenerSiguienteNumeroTurno(fecha: string): Promise<number> {

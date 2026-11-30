@@ -24,7 +24,6 @@ import { ActasDescartesModule } from './actas-descarte/actas-descarte.module.js'
 import { ActaDescarte } from './actas-descarte/infrastructure/adapters/out/persistence/acta-descarte.entity.js';
 import { ExcepcionesEntregaModule } from './excepciones-entrega/excepciones-entrega.module.js';
 import { ExcepcionEntrega } from './excepciones-entrega/entities/excepcion-entrega.entity.js';
-import { CrearExcepcionesEntrega1795850000000 } from './excepciones-entrega/infrastructure/migrations/1795850000000-crear-excepciones-entrega.js';
 
 import { ConsentimientosModule } from './consentimientos/consentimientos.module.js';
 import { consentimientoBeneficiarioSchema } from './consentimientos/infrastructure/consentimiento.schema.js';
@@ -92,7 +91,6 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearAutorizacionesTutor1795540800000,
           CrearRetencion1795627200000,
           CrearConsultasReportes1795800000000,
-          CrearExcepcionesEntrega1795850000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL

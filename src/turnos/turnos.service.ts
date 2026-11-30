@@ -9,6 +9,7 @@ import {
   TurnoResponseDto,
   mapearTurnoResponse,
 } from './dto/turno-response.dto.js';
+import { obtenerFechaHoyColombia } from './utils/fecha-colombia.util.js';
 
 @Injectable()
 export class TurnosService {
@@ -32,12 +33,12 @@ export class TurnosService {
 
   // 2. Consulta y filtrado de turnos de la fila para frontend (RF-03, docs/TURNOS.md)
   async findAll(query: QueryTurnosDto): Promise<TurnoResponseDto[]> {
-    const fecha = query.fecha ?? new Date().toISOString().slice(0, 10);
+    const fecha = query.fecha ?? obtenerFechaHoyColombia();
     const resultado = await this.consultarTurnosUseCase.listar({
       fecha,
       estado: query.estado,
       page: query.page ?? 1,
-      limit: query.limit ?? 200,
+      limit: query.limit ?? 500,
     });
     return resultado.data.map((t) => mapearTurnoResponse(t));
   }

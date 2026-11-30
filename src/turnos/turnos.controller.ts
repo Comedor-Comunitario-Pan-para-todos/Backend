@@ -57,6 +57,11 @@ export class TurnosController {
     description:
       'El beneficiario ya cuenta con turno asignado en la jornada de hoy (Prevención duplicados HU-27)',
   })
+  @ApiResponse({
+    status: 422,
+    description:
+      'La jornada de hoy no está abierta o ya se entregaron todas las raciones (JornadaAtencion)',
+  })
   emitirTurno(
     @Body() dto: CreateTurnoDto,
     @Req() req: any,
