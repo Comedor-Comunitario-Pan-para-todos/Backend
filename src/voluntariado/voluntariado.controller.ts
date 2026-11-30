@@ -32,6 +32,9 @@ import { ConsultarConvocatoriasUseCase } from './application/use-cases/consultar
 import { RegistrarDisponibilidadUseCase } from './application/use-cases/registrar-disponibilidad.use-case.js';
 import { CancelarDisponibilidadUseCase } from './application/use-cases/cancelar-disponibilidad.use-case.js';
 import { ConsultarDisponibilidadesUseCase } from './application/use-cases/consultar-disponibilidades.use-case.js';
+import { AsignarTareaUseCase } from './application/use-cases/asignar-tarea.use-case.js';
+import { ConsultarAsignacionesUseCase } from './application/use-cases/consultar-asignaciones.use-case.js';
+import { MarcarAsistenciaUseCase } from './application/use-cases/marcar-asistencia.use-case.js';
 import { PublicarConvocatoriaDto } from './dto/publicar-convocatoria.dto.js';
 import { RegistrarDisponibilidadDto } from './dto/registrar-disponibilidad.dto.js';
 import { CancelarDisponibilidadDto } from './dto/cancelar-disponibilidad.dto.js';
@@ -41,8 +44,12 @@ import {
   RespuestaPaginadaConvocatoriasDto,
 } from './dto/convocatoria-response.dto.js';
 import { DisponibilidadResponseDto } from './dto/disponibilidad-response.dto.js';
+import { AsignarTareaDto } from './dto/asignar-tarea.dto.js';
+import { MarcarAsistenciaDto } from './dto/marcar-asistencia.dto.js';
+import { QueryAsignacionesDto } from './dto/query-asignaciones.dto.js';
+import { AsignacionResponseDto } from './dto/asignacion-response.dto.js';
 
-@ApiTags('Voluntariado y Convocatorias (RF-13)')
+@ApiTags('Voluntariado, Convocatorias y Asignación de Tareas (RF-13, RF-14)')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: 'No autenticado o token JWT inválido' })
 @ApiForbiddenResponse({ description: 'Acceso denegado: rol no autorizado' })
@@ -55,6 +62,9 @@ export class VoluntariadoController {
     private readonly registrarDisponibilidadUseCase: RegistrarDisponibilidadUseCase,
     private readonly cancelarDisponibilidadUseCase: CancelarDisponibilidadUseCase,
     private readonly consultarDisponibilidadesUseCase: ConsultarDisponibilidadesUseCase,
+    private readonly asignarTareaUseCase: AsignarTareaUseCase,
+    private readonly consultarAsignacionesUseCase: ConsultarAsignacionesUseCase,
+    private readonly marcarAsistenciaUseCase: MarcarAsistenciaUseCase,
   ) {}
 
   @Post('convocatorias')
@@ -192,6 +202,108 @@ export class VoluntariadoController {
       disponibilidadId: id,
       solicitanteUsuarioId: usuarioId,
       motivo: dto?.motivo,
+    });
+  }
+
+  // --- Endpoints de Asignación de Tareas por Turno (RF-14, HU-16) ---
+
+  @Post('asignaciones')
+  @Roles(RolEnum.COORDINADORA)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Asignar puesto/estación de trabajo a un voluntario (RF-14, HU-16)',
+    description:
+      'Permite a la Coordinadora asignar una estación de trabajo (Reja, Cocina, Servido, Lavado) a un voluntario confirmado bajo regla 1:1.',
+  })
+  @ApiCreatedResponse({
+    description: 'Puesto asignado exitosamente al voluntario',
+    type: AsignacionResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'El voluntario ya cuenta con una estación asignada para esta disponibilidad',
+  })
+  async asignarTarea(
+    @Body() dto: AsignarTareaDto,
+    @Req() req: any,
+  ): Promise<AsignacionResponseDto> {
+    const coordinadoraUsuarioId = req.user?.id;
+    return await this.asignarTareaUseCase.execute({
+      disponibilidadId: dto.disponibilidadId,
+      estacionTrabajo: dto.estacionTrabajo,
+      notasDesempeno: dto.notasDesempeno,
+      coordinadoraUsuarioId,
+    });
+  }
+
+  @Get('asignaciones')
+  @Roles(RolEnum.COORDINADORA, RolEnum.VOLUNTARIO)
+  @ApiOperation({
+    summary: 'Consultar asignaciones operativas de tareas (RF-14, HU-16)',
+    description:
+      'Permite consultar las asignaciones de tareas por convocatoria, fecha o voluntario. Los voluntarios solo ven sus propias asignaciones.',
+  })
+  @ApiOkResponse({
+    description: 'Listado de asignaciones de tareas operativas',
+    type: [AsignacionResponseDto],
+  })
+  async consultarAsignaciones(
+    @Query() query: QueryAsignacionesDto,
+    @Req() req: any,
+  ): Promise<AsignacionResponseDto[]> {
+    const userRole = req.user?.rol?.nombre;
+    const voluntarioUsuarioId =
+      userRole === RolEnum.VOLUNTARIO
+        ? req.user?.id
+        : query.voluntarioUsuarioId;
+
+    return await this.consultarAsignacionesUseCase.execute({
+      convocatoriaId: query.convocatoriaId,
+      voluntarioUsuarioId,
+      fecha: query.fecha,
+      estacionTrabajo: query.estacionTrabajo,
+      asistenciaConfirmada: query.asistenciaConfirmada,
+    });
+  }
+
+  @Get('asignaciones/:id')
+  @Roles(RolEnum.COORDINADORA, RolEnum.VOLUNTARIO)
+  @ApiOperation({
+    summary: 'Consultar detalle de una asignación por ID (RF-14)',
+  })
+  @ApiOkResponse({
+    description: 'Detalle de la asignación de tarea',
+    type: AsignacionResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Asignación no encontrada' })
+  async obtenerAsignacionPorId(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<AsignacionResponseDto> {
+    return await this.consultarAsignacionesUseCase.findById(id);
+  }
+
+  @Patch('asignaciones/:id/asistencia')
+  @Roles(RolEnum.COORDINADORA)
+  @ApiOperation({
+    summary: 'Confirmar asistencia presencial del voluntario en su estación (RF-14)',
+    description:
+      'Permite a la Coordinadora validar la presencia física del voluntario asignado en la jornada de servicio.',
+  })
+  @ApiOkResponse({
+    description: 'Asistencia y notas actualizadas exitosamente',
+    type: AsignacionResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Asignación no encontrada' })
+  async marcarAsistencia(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MarcarAsistenciaDto,
+    @Req() req: any,
+  ): Promise<AsignacionResponseDto> {
+    const usuarioCoordinadoraId = req.user?.id;
+    return await this.marcarAsistenciaUseCase.execute({
+      asignacionId: id,
+      asistenciaConfirmada: dto.asistenciaConfirmada,
+      notasDesempeno: dto.notasDesempeno,
+      usuarioCoordinadoraId,
     });
   }
 }

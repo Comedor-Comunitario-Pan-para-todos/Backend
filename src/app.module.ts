@@ -27,6 +27,7 @@ import { ExcepcionEntrega } from './excepciones-entrega/entities/excepcion-entre
 import { VoluntariadoModule } from './voluntariado/voluntariado.module.js';
 import { ConvocatoriaTurno } from './voluntariado/entities/convocatoria-turno.entity.js';
 import { DisponibilidadVoluntario } from './voluntariado/entities/disponibilidad-voluntario.entity.js';
+import { AsignacionTarea } from './voluntariado/entities/asignacion-tarea.entity.js';
 
 import { ConsentimientosModule } from './consentimientos/consentimientos.module.js';
 import { consentimientoBeneficiarioSchema } from './consentimientos/infrastructure/consentimiento.schema.js';
@@ -79,6 +80,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           ExcepcionEntrega,
           ConvocatoriaTurno,
           DisponibilidadVoluntario,
+          AsignacionTarea,
           equipoRefrigeracionSchema,
           incidenteCadenaFrioSchema,
           accesoCatalogoSchema,
