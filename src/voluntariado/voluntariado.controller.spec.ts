@@ -5,9 +5,13 @@ import { ConsultarConvocatoriasUseCase } from './application/use-cases/consultar
 import { RegistrarDisponibilidadUseCase } from './application/use-cases/registrar-disponibilidad.use-case.js';
 import { CancelarDisponibilidadUseCase } from './application/use-cases/cancelar-disponibilidad.use-case.js';
 import { ConsultarDisponibilidadesUseCase } from './application/use-cases/consultar-disponibilidades.use-case.js';
+import { AsignarTareaUseCase } from './application/use-cases/asignar-tarea.use-case.js';
+import { ConsultarAsignacionesUseCase } from './application/use-cases/consultar-asignaciones.use-case.js';
+import { MarcarAsistenciaUseCase } from './application/use-cases/marcar-asistencia.use-case.js';
 import { FranjaHorariaEnum } from './enums/franja-horaria.enum.js';
 import { EstadoConvocatoriaEnum } from './enums/estado-convocatoria.enum.js';
 import { EstadoDisponibilidadEnum } from './enums/estado-disponibilidad.enum.js';
+import { EstacionTrabajoEnum } from './enums/estacion-trabajo.enum.js';
 import { RolEnum } from '../usuarios/enums/rol.enum.js';
 
 describe('VoluntariadoController', () => {
@@ -17,6 +21,9 @@ describe('VoluntariadoController', () => {
   let registrarDisponibilidadUseCase: RegistrarDisponibilidadUseCase;
   let cancelarDisponibilidadUseCase: CancelarDisponibilidadUseCase;
   let consultarDisponibilidadesUseCase: ConsultarDisponibilidadesUseCase;
+  let asignarTareaUseCase: AsignarTareaUseCase;
+  let consultarAsignacionesUseCase: ConsultarAsignacionesUseCase;
+  let marcarAsistenciaUseCase: MarcarAsistenciaUseCase;
 
   beforeEach(() => {
     publicarUseCase = {
@@ -62,12 +69,39 @@ describe('VoluntariadoController', () => {
       execute: vi.fn().mockResolvedValue([]),
     } as any;
 
+    asignarTareaUseCase = {
+      execute: vi.fn().mockResolvedValue({
+        id: 'asig-1',
+        disponibilidadId: 'disp-1',
+        estacionTrabajo: EstacionTrabajoEnum.CONTROL_REJA,
+        asistenciaConfirmada: false,
+      }),
+    } as any;
+
+    consultarAsignacionesUseCase = {
+      execute: vi.fn().mockResolvedValue([]),
+      findById: vi.fn().mockResolvedValue({
+        id: 'asig-1',
+        estacionTrabajo: EstacionTrabajoEnum.CONTROL_REJA,
+      }),
+    } as any;
+
+    marcarAsistenciaUseCase = {
+      execute: vi.fn().mockResolvedValue({
+        id: 'asig-1',
+        asistenciaConfirmada: true,
+      }),
+    } as any;
+
     controller = new VoluntariadoController(
       publicarUseCase,
       consultarConvocatoriasUseCase,
       registrarDisponibilidadUseCase,
       cancelarDisponibilidadUseCase,
       consultarDisponibilidadesUseCase,
+      asignarTareaUseCase,
+      consultarAsignacionesUseCase,
+      marcarAsistenciaUseCase,
     );
   });
 
@@ -143,6 +177,63 @@ describe('VoluntariadoController', () => {
       disponibilidadId: 'disp-1',
       solicitanteUsuarioId: 'vol-1',
       motivo: 'Problemas de salud',
+    });
+  });
+
+  // Pruebas para RF-14: Asignación de Tareas
+  it('asignarTarea extrae la coordinadora autenticada y delega al caso de uso', async () => {
+    const req = { user: { id: 'coord-1' } };
+    const dto = {
+      disponibilidadId: 'disp-1',
+      estacionTrabajo: EstacionTrabajoEnum.CONTROL_REJA,
+      notasDesempeno: 'Control acceso',
+    };
+
+    const resultado = await controller.asignarTarea(dto, req);
+
+    expect(resultado).toBeDefined();
+    expect(asignarTareaUseCase.execute).toHaveBeenCalledWith({
+      disponibilidadId: 'disp-1',
+      estacionTrabajo: EstacionTrabajoEnum.CONTROL_REJA,
+      notasDesempeno: 'Control acceso',
+      coordinadoraUsuarioId: 'coord-1',
+    });
+  });
+
+  it('consultarAsignaciones filtra por voluntario propio si el rol es VOLUNTARIO', async () => {
+    const req = { user: { id: 'vol-1', rol: { nombre: RolEnum.VOLUNTARIO } } };
+    const query = { fecha: '2026-12-05' };
+
+    await controller.consultarAsignaciones(query, req);
+
+    expect(consultarAsignacionesUseCase.execute).toHaveBeenCalledWith({
+      convocatoriaId: undefined,
+      voluntarioUsuarioId: 'vol-1',
+      fecha: '2026-12-05',
+      estacionTrabajo: undefined,
+      asistenciaConfirmada: undefined,
+    });
+  });
+
+  it('obtenerAsignacionPorId invoca findById con el id provisto', async () => {
+    const resultado = await controller.obtenerAsignacionPorId('asig-1');
+
+    expect(resultado).toBeDefined();
+    expect(consultarAsignacionesUseCase.findById).toHaveBeenCalledWith('asig-1');
+  });
+
+  it('marcarAsistencia invoca el caso de uso con el id del coordinador autenticado', async () => {
+    const req = { user: { id: 'coord-1' } };
+    const dto = { asistenciaConfirmada: true, notasDesempeno: 'Excelente' };
+
+    const resultado = await controller.marcarAsistencia('asig-1', dto, req);
+
+    expect(resultado).toBeDefined();
+    expect(marcarAsistenciaUseCase.execute).toHaveBeenCalledWith({
+      asignacionId: 'asig-1',
+      asistenciaConfirmada: true,
+      notasDesempeno: 'Excelente',
+      usuarioCoordinadoraId: 'coord-1',
     });
   });
 });
