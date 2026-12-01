@@ -26,6 +26,13 @@ import { ExcepcionesEntregaModule } from './excepciones-entrega/excepciones-entr
 import { ExcepcionEntrega } from './excepciones-entrega/entities/excepcion-entrega.entity.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/persistence/lote-inventario.entity.js';
+import { DonacionesModule } from './donaciones/donaciones.module.js';
+import { OfertaDonacionEntity } from './donaciones/infrastructure/adapters/out/persistence/oferta-donacion.entity.js';
+import {
+  DonacionEntity,
+  ItemDonacionEntity,
+} from './donaciones/infrastructure/adapters/out/persistence/donacion.entity.js';
+import { CrearDonaciones1795950000000 } from './donaciones/infrastructure/migrations/1795950000000-crear-donaciones.js';
 
 import { ConsentimientosModule } from './consentimientos/consentimientos.module.js';
 import { consentimientoBeneficiarioSchema } from './consentimientos/infrastructure/consentimiento.schema.js';
@@ -80,6 +87,9 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           ActaDescarte,
           ExcepcionEntrega,
           LoteInventarioEntity,
+          OfertaDonacionEntity,
+          DonacionEntity,
+          ItemDonacionEntity,
           equipoRefrigeracionSchema,
           incidenteCadenaFrioSchema,
           accesoCatalogoSchema,
@@ -99,6 +109,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearRetencion1795627200000,
           CrearLogExportaciones1795713600000,
           CrearConsultasReportes1795800000000,
+          CrearDonaciones1795950000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL
@@ -120,6 +131,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     ReportesModule,
     RetencionModule,
     InventarioModule,
+    DonacionesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
