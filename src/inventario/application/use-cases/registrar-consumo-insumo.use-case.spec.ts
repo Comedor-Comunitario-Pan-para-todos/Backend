@@ -37,6 +37,7 @@ describe('RegistrarConsumoInsumoUseCase', () => {
       generarSiguienteCodigoLote: vi.fn(),
       search: vi.fn(),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn(),
+      findLotesActivosParaEvaluacionCaducidad: vi.fn(),
     };
     useCase = new RegistrarConsumoInsumoUseCase(mockRepo);
   });
@@ -65,5 +66,13 @@ describe('RegistrarConsumoInsumoUseCase', () => {
     await expect(useCase.execute('inexistente', { cantidad: 2 })).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('debe lanzar BadRequestException si el lote está BLOQUEADO por caducidad', async () => {
+    lote.estado = EstadoLoteEnum.BLOQUEADO;
+    await expect(useCase.execute('lote-uuid-1', { cantidad: 2 })).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(mockRepo.save).not.toHaveBeenCalled();
   });
 });

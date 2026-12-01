@@ -21,6 +21,7 @@ describe('RegistrarLoteInventarioUseCase (RF-08)', () => {
       generarSiguienteCodigoLote: vi.fn().mockResolvedValue('LOTE-2026-ARROZ-0001'),
       search: vi.fn(),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn(),
+      findLotesActivosParaEvaluacionCaducidad: vi.fn(),
     };
     useCase = new RegistrarLoteInventarioUseCase(mockRepo);
   });
