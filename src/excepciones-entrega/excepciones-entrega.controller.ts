@@ -27,8 +27,10 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { RolEnum } from '../usuarios/enums/rol.enum.js';
 import { RegistrarExcepcionEntregaUseCase } from './application/use-cases/registrar-excepcion-entrega.use-case.js';
 import { ConsultarExcepcionesUseCase } from './application/use-cases/consultar-excepciones.use-case.js';
+import { ConsultarAutorizadoresUseCase } from './application/use-cases/consultar-autorizadores.use-case.js';
 import { CrearExcepcionEntregaDto } from './dto/crear-excepcion-entrega.dto.js';
 import {
+  AutorizadorResumenDto,
   ExcepcionEntregaDto,
   RespuestaPaginadaExcepcionesDto,
 } from './dto/excepcion-entrega.dto.js';
@@ -44,6 +46,7 @@ export class ExcepcionesEntregaController {
   constructor(
     private readonly registrarUseCase: RegistrarExcepcionEntregaUseCase,
     private readonly consultarUseCase: ConsultarExcepcionesUseCase,
+    private readonly consultarAutorizadoresUseCase: ConsultarAutorizadoresUseCase,
   ) {}
 
   @Post()
@@ -73,15 +76,25 @@ export class ExcepcionesEntregaController {
   @ApiOperation({
     summary: 'Consultar listado paginado de excepciones de entrega',
     description:
-      'Retorna el historial de entregas extraordinarias con soporte de filtros por tipo, rango de fechas y turno.',
+      'Retorna el historial de entregas extraordinarias con soporte de filtros por tipo, rango de fechas, turno y autorizador.',
   })
   @ApiOkResponse({
     description: 'Listado de excepciones obtenido correctamente',
     type: RespuestaPaginadaExcepcionesDto,
   })
   async consultar(@Query() query: QueryExcepcionesDto) {
-    const desde = query.desde ? new Date(query.desde) : undefined;
-    const hasta = query.hasta ? new Date(query.hasta) : undefined;
+    let desde: Date | undefined;
+    let hasta: Date | undefined;
+
+    if (query.desde) {
+      const desdeStr = query.desde.includes('T') ? query.desde : `${query.desde}T00:00:00-05:00`;
+      desde = new Date(desdeStr);
+    }
+
+    if (query.hasta) {
+      const hastaStr = query.hasta.includes('T') ? query.hasta : `${query.hasta}T23:59:59.999-05:00`;
+      hasta = new Date(hastaStr);
+    }
 
     return this.consultarUseCase.execute({
       page: query.page ?? 1,
@@ -90,7 +103,23 @@ export class ExcepcionesEntregaController {
       desde,
       hasta,
       turnoId: query.turnoId,
+      autorizadoPorUsuarioId: query.autorizadoPorUsuarioId,
     });
+  }
+
+  @Get('autorizadores')
+  @Roles(RolEnum.COORDINADORA, RolEnum.VOLUNTARIO)
+  @ApiOperation({
+    summary: 'Listar coordinadoras activas autorizadoras de excepciones de entrega',
+    description:
+      'Retorna una lista minimizada (id y nombreCompleto) de las usuarias coordinadoras activas habilitadas para autorizar entregas extraordinarias. Accesible para voluntario y coordinadora.',
+  })
+  @ApiOkResponse({
+    description: 'Lista de autorizadoras obtenida exitosamente',
+    type: [AutorizadorResumenDto],
+  })
+  async listarAutorizadores(): Promise<AutorizadorResumenDto[]> {
+    return this.consultarAutorizadoresUseCase.execute();
   }
 
   @Get('turno/:turnoId')

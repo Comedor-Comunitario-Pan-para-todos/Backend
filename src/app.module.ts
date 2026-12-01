@@ -37,6 +37,10 @@ import { CrearAutorizacionesTutor1795540800000 } from './consentimientos/infrast
 import { ExportacionesModule } from './exportaciones/exportaciones.module.js';
 import { logExportacionSchema } from './exportaciones/infrastructure/log-exportacion.schema.js';
 import { CrearLogExportaciones1795713600000 } from './exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
+import { ReportesModule } from './reportes/reportes.module.js';
+import { AsistenciaDiariaView } from './reportes/infrastructure/asistencia-diaria.view.js';
+import { consultaReporteSchema } from './reportes/infrastructure/consulta-reporte.schema.js';
+import { CrearConsultasReportes1795800000000 } from './reportes/infrastructure/migrations/1795800000000-crear-consultas-reportes.js';
 import { RetencionModule } from './retencion/retencion.module.js';
 import {
   politicaRetencionSchema,
@@ -79,6 +83,8 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           consentimientoBeneficiarioSchema,
           autorizacionTutorSchema,
           logExportacionSchema,
+          AsistenciaDiariaView,
+          consultaReporteSchema,
           politicaRetencionSchema,
           bitacoraRetencionSchema,
         ],
@@ -89,6 +95,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearAutorizacionesTutor1795540800000,
           CrearRetencion1795627200000,
           CrearLogExportaciones1795713600000,
+          CrearConsultasReportes1795800000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL
@@ -107,6 +114,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     ActasDescartesModule,
     ExcepcionesEntregaModule,
     ExportacionesModule,
+    ReportesModule,
     RetencionModule,
   ],
   controllers: [AppController],

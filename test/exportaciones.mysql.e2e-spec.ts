@@ -7,6 +7,7 @@ import type { App } from 'supertest/types.js';
 import ExcelJS from 'exceljs';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CrearLogExportaciones1795713600000 } from '../src/exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
 import { AppModule } from '../src/app.module.js';
 import { Beneficiario } from '../src/beneficiarios/entities/beneficiario.entity.js';
 import { consentimientoBeneficiarioSchema } from '../src/consentimientos/infrastructure/consentimiento.schema.js';
@@ -124,11 +125,11 @@ describe.skipIf(process.env.RF18_MYSQL_E2E !== '1')(
     it('revierte y reaplica la migración antes de que exista auditoría', async () => {
       const runner = db.createQueryRunner();
       try {
-        await db.undoLastMigration();
+        await new CrearLogExportaciones1795713600000().down(runner);
         expect(await runner.hasTable('log_exportaciones_beneficiarios')).toBe(
           false,
         );
-        await db.runMigrations();
+        await new CrearLogExportaciones1795713600000().up(runner);
         expect(await runner.hasTable('log_exportaciones_beneficiarios')).toBe(
           true,
         );

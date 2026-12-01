@@ -15,7 +15,7 @@ import { Usuario } from '../../usuarios/entities/usuario.entity.js';
 
 @Entity('turnos_atencion')
 @Unique(['beneficiarioId', 'fecha']) // Restricción crítica: 1 turno por beneficiario por fecha (HU-27)
-@Index(['fecha', 'numeroTurno'])
+@Unique(['fecha', 'numeroTurno']) // Restricción crítica: Consecutivo diario único por fecha (HU-26, Refs #32)
 export class TurnoAtencion {
   @PrimaryGeneratedColumn('uuid')
   id: string;

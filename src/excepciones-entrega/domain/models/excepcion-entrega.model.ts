@@ -20,13 +20,11 @@ export class ExcepcionEntregaModel {
       id: string;
       nombres: string;
       apellidos: string;
-      numeroDocumento?: string;
     };
   };
 
   autorizadoPorUsuario?: {
     id: string;
     nombreCompleto: string;
-    email: string;
   };
 }
