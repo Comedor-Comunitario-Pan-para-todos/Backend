@@ -34,6 +34,9 @@ import { GestionarConsentimientoImagen1795454400000 } from './consentimientos/in
 import { autorizacionTutorSchema } from './consentimientos/infrastructure/autorizacion-tutor.schema.js';
 import { CrearAutorizacionesTutor1795540800000 } from './consentimientos/infrastructure/migrations/1795540800000-crear-autorizaciones-tutor.js';
 
+import { ExportacionesModule } from './exportaciones/exportaciones.module.js';
+import { logExportacionSchema } from './exportaciones/infrastructure/log-exportacion.schema.js';
+import { CrearLogExportaciones1795713600000 } from './exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
 import { ReportesModule } from './reportes/reportes.module.js';
 import { AsistenciaDiariaView } from './reportes/infrastructure/asistencia-diaria.view.js';
 import { consultaReporteSchema } from './reportes/infrastructure/consulta-reporte.schema.js';
@@ -79,6 +82,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           accesoCatalogoSchema,
           consentimientoBeneficiarioSchema,
           autorizacionTutorSchema,
+          logExportacionSchema,
           AsistenciaDiariaView,
           consultaReporteSchema,
           politicaRetencionSchema,
@@ -90,6 +94,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           GestionarConsentimientoImagen1795454400000,
           CrearAutorizacionesTutor1795540800000,
           CrearRetencion1795627200000,
+          CrearLogExportaciones1795713600000,
           CrearConsultasReportes1795800000000,
         ],
         migrationsRun: true,
@@ -108,6 +113,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     DescartesModule,
     ActasDescartesModule,
     ExcepcionesEntregaModule,
+    ExportacionesModule,
     ReportesModule,
     RetencionModule,
   ],
