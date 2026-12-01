@@ -24,6 +24,10 @@ import { ActasDescartesModule } from './actas-descarte/actas-descarte.module.js'
 import { ActaDescarte } from './actas-descarte/infrastructure/adapters/out/persistence/acta-descarte.entity.js';
 import { ExcepcionesEntregaModule } from './excepciones-entrega/excepciones-entrega.module.js';
 import { ExcepcionEntrega } from './excepciones-entrega/entities/excepcion-entrega.entity.js';
+import { VoluntariadoModule } from './voluntariado/voluntariado.module.js';
+import { ConvocatoriaTurno } from './voluntariado/entities/convocatoria-turno.entity.js';
+import { DisponibilidadVoluntario } from './voluntariado/entities/disponibilidad-voluntario.entity.js';
+import { AsignacionTarea } from './voluntariado/entities/asignacion-tarea.entity.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/persistence/lote-inventario.entity.js';
 import { AlertasCaducidadModule } from './alertas-caducidad/alertas-caducidad.module.js';
@@ -89,6 +93,9 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           Descarte,
           ActaDescarte,
           ExcepcionEntrega,
+          ConvocatoriaTurno,
+          DisponibilidadVoluntario,
+          AsignacionTarea,
           LoteInventarioEntity,
           NotificacionCaducidadEntity,
           OfertaDonacionEntity,
@@ -132,6 +139,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     DescartesModule,
     ActasDescartesModule,
     ExcepcionesEntregaModule,
+    VoluntariadoModule,
     ExportacionesModule,
     ReportesModule,
     RetencionModule,
