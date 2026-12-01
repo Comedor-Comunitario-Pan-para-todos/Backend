@@ -231,15 +231,18 @@ inactivo produce `404`. El reporte se guarda mediante inserción y carece de
 rutas de modificación. Cada consulta exitosa del catálogo deja un registro
 de auditoría con el ID del usuario y la fecha.
 
-La migración del módulo se aplica al arrancar. El catálogo se provisiona con
-los equipos reales de cada instalación. Ejemplo de alta en MySQL:
+La migración del módulo se aplica al arrancar. Para dar de alta un equipo,
+la Coordinadora envía `POST /equipos-refrigeracion` con su JWT:
 
-```sql
-INSERT INTO equipos_refrigeracion (id, nombre, tipo)
-VALUES (UUID(), 'Nevera de cocina', 'NEVERA');
+```json
+{ "nombre": "Nevera de cocina", "tipo": "NEVERA" }
 ```
 
-Los tipos admitidos son `NEVERA` y `CONGELADOR`.
+El nombre admite de 1 a 120 caracteres tras recortar espacios. Los tipos
+permitidos son `NEVERA` y `CONGELADOR`. La respuesta `201` incluye
+`id`, `nombre`, `tipo` y `activo: true`. Los datos inválidos reciben
+`400`, las solicitudes sin sesión `401` y los demás roles `403`.
+El equipo queda disponible en el catálogo y puede usarse en incidentes.
 
 
 ## RF-19 · Consentimiento informado
