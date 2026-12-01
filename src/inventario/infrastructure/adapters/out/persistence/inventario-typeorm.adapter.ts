@@ -140,6 +140,17 @@ export class InventarioTypeOrmAdapter implements InventarioRepositoryPort {
     return entities.map((e) => this.toDomain(e));
   }
 
+  async findLotesActivosParaEvaluacionCaducidad(): Promise<LoteInventarioModel[]> {
+    const entities = await this.repo
+      .createQueryBuilder('lote')
+      .where('lote.estado = :estado', { estado: EstadoLoteEnum.DISPONIBLE })
+      .andWhere('lote.cantidadActual > 0')
+      .orderBy('lote.fechaVencimiento', 'ASC')
+      .getMany();
+
+    return entities.map((e) => this.toDomain(e));
+  }
+
   private toDomain(e: LoteInventarioEntity): LoteInventarioModel {
     return new LoteInventarioModel(
       e.id,
