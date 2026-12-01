@@ -3,6 +3,11 @@ export enum TipoEquipoRefrigeracion {
   CONGELADOR = 'CONGELADOR',
 }
 
+export interface DatosEquipoRefrigeracion {
+  nombre: string;
+  tipo: TipoEquipoRefrigeracion;
+}
+
 export interface EquipoRefrigeracion {
   id: string;
   nombre: string;

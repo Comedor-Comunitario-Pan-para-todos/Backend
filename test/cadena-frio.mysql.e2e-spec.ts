@@ -241,6 +241,51 @@ describe.skipIf(process.env.RF10_MYSQL_E2E !== '1')(
       );
     }, 30000);
 
+    it('permite que la coordinadora cree un equipo que el voluntario puede consultar y reportar', async () => {
+      const rol = await db
+        .getRepository(Rol)
+        .findOneByOrFail({ nombre: RolEnum.COORDINADORA });
+      const coordinadora = await db.getRepository(Usuario).save({
+        email: 'rf10-coord@example.test',
+        nombreCompleto: 'Coordinadora de prueba',
+        password: 'fixture',
+        rol,
+      });
+      const token = await app!
+        .get(JwtService)
+        .signAsync({ sub: coordinadora.id, email: coordinadora.email });
+      const datos = {
+        nombre: 'Congelador auxiliar',
+        tipo: TipoEquipoRefrigeracion.CONGELADOR,
+      };
+      await http
+        .post('/equipos-refrigeracion')
+        .set('Authorization', auth)
+        .send(datos)
+        .expect(403);
+      const { body } = await http
+        .post('/equipos-refrigeracion')
+        .set('Authorization', 'Bearer ' + token)
+        .send(datos)
+        .expect(201);
+      expect(body).toEqual({ ...datos, activo: true, id: expect.any(String) });
+      await expect(
+        db.manager.findOneByOrFail(equipoRefrigeracionSchema, {
+          id: body.id as string,
+        }),
+      ).resolves.toEqual(body);
+      const catalogo = await http
+        .get('/equipos-refrigeracion')
+        .set('Authorization', auth)
+        .expect(200);
+      expect(catalogo.body).toContainEqual(body);
+      await http
+        .post('/incidentes-cadena-frio')
+        .set('Authorization', auth)
+        .send({ ...reporte, equipoId: body.id })
+        .expect(201);
+    });
+
     it('revierte y reaplica la migración del módulo', async () => {
       const runner = db.createQueryRunner();
       const tablas = [

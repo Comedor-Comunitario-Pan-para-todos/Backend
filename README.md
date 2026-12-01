@@ -231,15 +231,18 @@ inactivo produce `404`. El reporte se guarda mediante inserción y carece de
 rutas de modificación. Cada consulta exitosa del catálogo deja un registro
 de auditoría con el ID del usuario y la fecha.
 
-La migración del módulo se aplica al arrancar. El catálogo se provisiona con
-los equipos reales de cada instalación. Ejemplo de alta en MySQL:
+La migración del módulo se aplica al arrancar. Para dar de alta un equipo,
+la Coordinadora envía `POST /equipos-refrigeracion` con su JWT:
 
-```sql
-INSERT INTO equipos_refrigeracion (id, nombre, tipo)
-VALUES (UUID(), 'Nevera de cocina', 'NEVERA');
+```json
+{ "nombre": "Nevera de cocina", "tipo": "NEVERA" }
 ```
 
-Los tipos admitidos son `NEVERA` y `CONGELADOR`.
+El nombre admite de 1 a 120 caracteres tras recortar espacios. Los tipos
+permitidos son `NEVERA` y `CONGELADOR`. La respuesta `201` incluye
+`id`, `nombre`, `tipo` y `activo: true`. Los datos inválidos reciben
+`400`, las solicitudes sin sesión `401` y los demás roles `403`.
+El equipo queda disponible en el catálogo y puede usarse en incidentes.
 
 
 ## RF-19 · Consentimiento informado
@@ -360,6 +363,44 @@ revertir antes de guardar autorizaciones de tutor; luego se detiene para
 preservar la evidencia y evitar que el esquema previo interprete un permiso
 del tutor como un permiso del adulto.
 
+## RF-18 · Exportación de padrón a Excel
+
+`GET /exportaciones/beneficiarios.xlsx` requiere JWT de `PRESIDENTE_JAC`.
+Devuelve el binario OOXML con
+`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,
+`Content-Disposition: attachment; filename="beneficiarios.xlsx"` y
+`Cache-Control: no-store`. El frontend debe leer el cuerpo como Blob.
+Una exportación sin resultados devuelve un libro con sus encabezados.
+
+Se admiten `desde` y `hasta` opcionales en formato `AAAA-MM-DD`, inclusivos
+y en horario colombiano. El filtro aplica a la fecha en que se registró el
+consentimiento vigente para Alcaldía. Fecha inválida, rango invertido o
+parámetro desconocido producen `400`; falta de autenticación, `401`; otro
+rol, `403`.
+
+Para registrar consentimiento desde la ficha, Voluntario o Coordinadora
+envían a `POST /beneficiarios/:id/consentimiento`:
+
+```json
+{
+  "aceptado": true,
+  "versionTexto": 1,
+  "finalidad": "REPORTE_ALCALDIA",
+  "metodo": "VERBAL_CON_TESTIGO"
+}
+```
+
+La revocación se hace con `POST /beneficiarios/:id/consentimiento/revocacion`
+y `{ "finalidad": "REPORTE_ALCALDIA" }`. Retira todos los permisos vigentes
+de esa finalidad. Se exportan solo fichas activas con autorización vigente
+y se registra el ID del operador, la fecha, los filtros y el número de filas.
+Si falla la auditoría, no se entrega el archivo.
+
+La hoja provisional incluye únicamente `Nombres` y `Apellidos`. El esquema
+oficial de la Alcaldía de Pereira sigue pendiente de confirmación. El
+contrato está en `/api/docs`. Para la integración con MariaDB local, habilitar
+`RF18_MYSQL_E2E=1`; la suite crea y elimina una base temporal.
+
 ## RF-16 · Reporte de gestión para la JAC
 
 `GET /reportes/gestion?periodo=2026-11` requiere JWT de `COORDINADORA`
@@ -394,14 +435,13 @@ Swagger publica el contrato en `/api/docs`.
 | Operación | Contrato |
 |---|---|
 | `GET /retencion` | `200` con `{ politica, historial }`. Antes de configurar, `politica` es `null`. El historial contiene los últimos 100 cambios y verificaciones. |
-| `PUT /retencion` | JSON `{ "diasBasicos": 730, "diasSensibles": 365, "password": "contraseña actual" }`. Responde `200` con ambos plazos y `actualizadaPorId`, `actualizadaEn`. Los plazos son enteros independientes de 1 a 36500. Campos inválidos generan `400`; credenciales sin confirmar, `403`. |
+| `PUT /retencion` | JSON `{ "diasBasicos": 730, "diasSensibles": 365 }`. Responde `200` con ambos plazos y `actualizadaPorId`, `actualizadaEn`. Los plazos son enteros independientes de 1 a 36500. Campos inválidos generan `400`; rol no autorizado, `403`. |
 
 Los días son periodos de 24 horas desde la última actividad registrada de la
 ficha, su desactivación, turnos, excepciones de entrega, consentimientos o
 autorizaciones del tutor. Los datos sensibles evaluados son documento,
 teléfono y clasificación socioeconómica. Las consultas y cambios quedan
-auditados. La contraseña se comprueba contra el hash del operador y nunca
-se guarda en la bitácora ni se devuelve.
+auditados con el identificador del operador de la sesión.
 
 El job verifica al primer minuto del arranque y luego cada 24 horas. Si no
 hay política configurada, no hace nada. La tabla de verificación mantiene

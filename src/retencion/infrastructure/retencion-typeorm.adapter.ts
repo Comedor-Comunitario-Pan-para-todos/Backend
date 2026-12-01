@@ -1,13 +1,7 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, In, type EntityManager } from 'typeorm';
-import {
-  PASSWORD_HASHER_PORT,
-  type PasswordHasherPort,
-} from '../../auth/domain/ports/password-hasher.port.js';
-import { Usuario } from '../../usuarios/entities/usuario.entity.js';
-import { RolEnum } from '../../usuarios/enums/rol.enum.js';
 import {
   EventoRetencion,
   type BitacoraRetencion,
@@ -24,10 +18,7 @@ const DIA_MS = 86_400_000;
 
 @Injectable()
 export class RetencionTypeOrmAdapter implements RetencionRepositorio {
-  constructor(
-    @InjectDataSource() private readonly db: DataSource,
-    @Inject(PASSWORD_HASHER_PORT) private readonly hasher: PasswordHasherPort,
-  ) {}
+  constructor(@InjectDataSource() private readonly db: DataSource) {}
 
   consultar(actorId: string) {
     return this.db.transaction(async (manager) => {
@@ -52,24 +43,8 @@ export class RetencionTypeOrmAdapter implements RetencionRepositorio {
     });
   }
 
-  actualizar(plazos: PlazosRetencion, actorId: string, password: string) {
+  actualizar(plazos: PlazosRetencion, actorId: string) {
     return this.db.transaction(async (manager) => {
-      const operador = await manager
-        .createQueryBuilder(Usuario, 'usuario')
-        .innerJoin('usuario.rol', 'rol')
-        .select('usuario.id')
-        .addSelect('usuario.password')
-        .where(
-          'usuario.id = :actorId AND usuario.activo = true AND rol.nombre = :rol',
-          { actorId, rol: RolEnum.COORDINADORA },
-        )
-        .getOne();
-      if (
-        !operador ||
-        !(await this.hasher.compare(password, operador.password))
-      )
-        return null;
-
       const anterior = await this.leerPolitica(manager, true);
       const actualizadaEn = new Date();
       const politica = { ...plazos, actualizadaPorId: actorId, actualizadaEn };

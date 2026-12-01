@@ -19,6 +19,7 @@ import {
 } from '../../../usuarios/domain/ports/usuario-repository.port.js';
 import { CrearExcepcionEntregaDto } from '../../dto/crear-excepcion-entrega.dto.js';
 import { RolEnum } from '../../../usuarios/enums/rol.enum.js';
+import { EstadoTurnoEnum } from '../../../turnos/enums/estado-turno.enum.js';
 import { ExcepcionEntregaModel } from '../../domain/models/excepcion-entrega.model.js';
 
 @Injectable()
@@ -52,6 +53,18 @@ export class RegistrarExcepcionEntregaUseCase {
     const turnoExistente = await this.turnoRepo.findById(dto.turnoId);
     if (!turnoExistente) {
       throw new NotFoundException(`El turno de atención con ID '${dto.turnoId}' no existe`);
+    }
+
+    // 3.1. Validación de estado: no permitir registrar excepción para turnos cancelados
+    if (turnoExistente.estado === EstadoTurnoEnum.CANCELADO) {
+      throw new BadRequestException('No se puede registrar una excepción para un turno cancelado');
+    }
+
+    // 3.2. Validación de fecha: solo para turnos de la jornada de hoy
+    const hoyUtc = new Date().toISOString().slice(0, 10);
+    const hoyBogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+    if (turnoExistente.fecha !== hoyUtc && turnoExistente.fecha !== hoyBogota) {
+      throw new BadRequestException('Solo se pueden registrar excepciones para turnos de la jornada de hoy');
     }
 
     // 4. Restricción de Integridad (MER): Relación 1:1 única entre Turno y Excepción

@@ -28,6 +28,18 @@ import { VoluntariadoModule } from './voluntariado/voluntariado.module.js';
 import { ConvocatoriaTurno } from './voluntariado/entities/convocatoria-turno.entity.js';
 import { DisponibilidadVoluntario } from './voluntariado/entities/disponibilidad-voluntario.entity.js';
 import { AsignacionTarea } from './voluntariado/entities/asignacion-tarea.entity.js';
+import { InventarioModule } from './inventario/inventario.module.js';
+import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/persistence/lote-inventario.entity.js';
+import { AlertasCaducidadModule } from './alertas-caducidad/alertas-caducidad.module.js';
+import { NotificacionCaducidadEntity } from './alertas-caducidad/infrastructure/adapters/out/persistence/notificacion-caducidad.entity.js';
+import { CrearNotificacionesCaducidad1795900000000 } from './alertas-caducidad/infrastructure/migrations/1795900000000-crear-notificaciones-caducidad.js';
+import { DonacionesModule } from './donaciones/donaciones.module.js';
+import { OfertaDonacionEntity } from './donaciones/infrastructure/adapters/out/persistence/oferta-donacion.entity.js';
+import {
+  DonacionEntity,
+  ItemDonacionEntity,
+} from './donaciones/infrastructure/adapters/out/persistence/donacion.entity.js';
+import { CrearDonaciones1795950000000 } from './donaciones/infrastructure/migrations/1795950000000-crear-donaciones.js';
 
 import { ConsentimientosModule } from './consentimientos/consentimientos.module.js';
 import { consentimientoBeneficiarioSchema } from './consentimientos/infrastructure/consentimiento.schema.js';
@@ -38,6 +50,9 @@ import { GestionarConsentimientoImagen1795454400000 } from './consentimientos/in
 import { autorizacionTutorSchema } from './consentimientos/infrastructure/autorizacion-tutor.schema.js';
 import { CrearAutorizacionesTutor1795540800000 } from './consentimientos/infrastructure/migrations/1795540800000-crear-autorizaciones-tutor.js';
 
+import { ExportacionesModule } from './exportaciones/exportaciones.module.js';
+import { logExportacionSchema } from './exportaciones/infrastructure/log-exportacion.schema.js';
+import { CrearLogExportaciones1795713600000 } from './exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
 import { ReportesModule } from './reportes/reportes.module.js';
 import { AsistenciaDiariaView } from './reportes/infrastructure/asistencia-diaria.view.js';
 import { consultaReporteSchema } from './reportes/infrastructure/consulta-reporte.schema.js';
@@ -81,11 +96,17 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           ConvocatoriaTurno,
           DisponibilidadVoluntario,
           AsignacionTarea,
+          LoteInventarioEntity,
+          NotificacionCaducidadEntity,
+          OfertaDonacionEntity,
+          DonacionEntity,
+          ItemDonacionEntity,
           equipoRefrigeracionSchema,
           incidenteCadenaFrioSchema,
           accesoCatalogoSchema,
           consentimientoBeneficiarioSchema,
           autorizacionTutorSchema,
+          logExportacionSchema,
           AsistenciaDiariaView,
           consultaReporteSchema,
           politicaRetencionSchema,
@@ -97,7 +118,10 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           GestionarConsentimientoImagen1795454400000,
           CrearAutorizacionesTutor1795540800000,
           CrearRetencion1795627200000,
+          CrearLogExportaciones1795713600000,
           CrearConsultasReportes1795800000000,
+          CrearNotificacionesCaducidad1795900000000,
+          CrearDonaciones1795950000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL
@@ -116,8 +140,12 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     ActasDescartesModule,
     ExcepcionesEntregaModule,
     VoluntariadoModule,
+    ExportacionesModule,
     ReportesModule,
     RetencionModule,
+    InventarioModule,
+    AlertasCaducidadModule,
+    DonacionesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

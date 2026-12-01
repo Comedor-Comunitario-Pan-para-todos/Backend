@@ -68,4 +68,12 @@ export class QueryExcepcionesDto {
   @IsOptional()
   @IsUUID('all', { message: 'El turnoId debe ser un UUID válido' })
   turnoId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filtrar por identificador del usuario autorizador (UUID)',
+    example: 'e5f6a7b8-c9d0-1e2f-3a4b-5c6d7e8f9a0b',
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'El autorizadoPorUsuarioId debe ser un UUID válido' })
+  autorizadoPorUsuarioId?: string;
 }

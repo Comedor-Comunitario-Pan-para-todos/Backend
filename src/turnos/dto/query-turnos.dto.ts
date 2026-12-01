@@ -27,11 +27,15 @@ export class QueryTurnosDto {
   @Min(1)
   page?: number = 1;
 
-  @ApiPropertyOptional({ example: 20, default: 20 })
+  @ApiPropertyOptional({
+    example: 500,
+    default: 500,
+    description: 'Cantidad máxima de turnos por consulta (por defecto 500 para cubrir la fila diaria)',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
-  limit?: number = 20;
+  @Max(1000)
+  limit?: number = 500;
 }

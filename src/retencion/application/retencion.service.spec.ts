@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RetencionService } from './retencion.service.js';
 
@@ -21,14 +21,13 @@ describe('RetencionService (RF-22)', () => {
         service.actualizar(
           { diasBasicos: 30, diasSensibles: plazo as number },
           'coord',
-          'clave',
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(repositorio.actualizar).not.toHaveBeenCalled();
     },
   );
 
-  it('propaga los dos plazos y confirma con el operador autenticado', async () => {
+  it('propaga los dos plazos y el operador autenticado', async () => {
     const plazos = { diasBasicos: 1, diasSensibles: 36500 };
     const respuesta = {
       ...plazos,
@@ -36,24 +35,12 @@ describe('RetencionService (RF-22)', () => {
       actualizadaEn: new Date(),
     };
     repositorio.actualizar.mockResolvedValue(respuesta);
-    await expect(service.actualizar(plazos, 'coord', 'clave')).resolves.toEqual(
+    await expect(service.actualizar(plazos, 'coord')).resolves.toEqual(
       respuesta,
     );
     expect(repositorio.actualizar).toHaveBeenCalledExactlyOnceWith(
       plazos,
       'coord',
-      'clave',
     );
-  });
-
-  it('distingue una credencial no confirmada', async () => {
-    repositorio.actualizar.mockResolvedValue(null);
-    await expect(
-      service.actualizar(
-        { diasBasicos: 30, diasSensibles: 10 },
-        'coord',
-        'incorrecta',
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
