@@ -26,4 +26,5 @@ export interface InventarioRepositoryPort {
   generarSiguienteCodigoLote(nombreInsumo: string, fechaRecepcion: Date): Promise<string>;
   search(filtros: FiltrosConsultaInventario): Promise<ResultadoPaginadoInventario<LoteInventarioModel>>;
   findDisponiblesPorInsumoOrdenadoPorVencimiento(nombreInsumo: string): Promise<LoteInventarioModel[]>;
+  findLotesActivosParaEvaluacionCaducidad(): Promise<LoteInventarioModel[]>;
 }

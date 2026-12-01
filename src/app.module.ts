@@ -26,6 +26,9 @@ import { ExcepcionesEntregaModule } from './excepciones-entrega/excepciones-entr
 import { ExcepcionEntrega } from './excepciones-entrega/entities/excepcion-entrega.entity.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/persistence/lote-inventario.entity.js';
+import { AlertasCaducidadModule } from './alertas-caducidad/alertas-caducidad.module.js';
+import { NotificacionCaducidadEntity } from './alertas-caducidad/infrastructure/adapters/out/persistence/notificacion-caducidad.entity.js';
+import { CrearNotificacionesCaducidad1795900000000 } from './alertas-caducidad/infrastructure/migrations/1795900000000-crear-notificaciones-caducidad.js';
 import { DonacionesModule } from './donaciones/donaciones.module.js';
 import { OfertaDonacionEntity } from './donaciones/infrastructure/adapters/out/persistence/oferta-donacion.entity.js';
 import {
@@ -87,6 +90,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           ActaDescarte,
           ExcepcionEntrega,
           LoteInventarioEntity,
+          NotificacionCaducidadEntity,
           OfertaDonacionEntity,
           DonacionEntity,
           ItemDonacionEntity,
@@ -109,6 +113,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearRetencion1795627200000,
           CrearLogExportaciones1795713600000,
           CrearConsultasReportes1795800000000,
+          CrearNotificacionesCaducidad1795900000000,
           CrearDonaciones1795950000000,
         ],
         migrationsRun: true,
@@ -131,6 +136,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     ReportesModule,
     RetencionModule,
     InventarioModule,
+    AlertasCaducidadModule,
     DonacionesModule,
   ],
   controllers: [AppController],
