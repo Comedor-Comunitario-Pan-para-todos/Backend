@@ -22,9 +22,11 @@ describe('RegistrarExcepcionEntregaUseCase', () => {
     cantidadRaciones: 1,
   };
 
+  const fechaHoy = new Date().toISOString().slice(0, 10);
+
   const mockTurno = {
     id: '11111111-1111-1111-1111-111111111111',
-    fecha: '2026-11-24',
+    fecha: fechaHoy,
     numeroTurno: 5,
     beneficiarioId: '33333333-3333-3333-3333-333333333333',
     emitidoPorUsuarioId: '44444444-4444-4444-4444-444444444444',
@@ -121,6 +123,30 @@ describe('RegistrarExcepcionEntregaUseCase', () => {
     vi.mocked(turnoRepo.findById).mockResolvedValueOnce(null);
 
     await expect(useCase.execute(mockDto)).rejects.toThrow(NotFoundException);
+    expect(excepcionRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('debe lanzar BadRequestException si el turno está en estado CANCELADO', async () => {
+    vi.mocked(turnoRepo.findById).mockResolvedValueOnce({
+      ...mockTurno,
+      estado: EstadoTurnoEnum.CANCELADO,
+    });
+
+    await expect(useCase.execute(mockDto)).rejects.toThrow(
+      'No se puede registrar una excepción para un turno cancelado',
+    );
+    expect(excepcionRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('debe lanzar BadRequestException si el turno no corresponde a la fecha de hoy', async () => {
+    vi.mocked(turnoRepo.findById).mockResolvedValueOnce({
+      ...mockTurno,
+      fecha: '2020-01-01',
+    });
+
+    await expect(useCase.execute(mockDto)).rejects.toThrow(
+      'Solo se pueden registrar excepciones para turnos de la jornada de hoy',
+    );
     expect(excepcionRepo.save).not.toHaveBeenCalled();
   });
 

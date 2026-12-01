@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmitirTurnoUseCase } from './emitir-turno.use-case.js';
 import { EstadoTurnoEnum } from '../../enums/estado-turno.enum.js';
@@ -6,6 +10,7 @@ import { TurnoModel } from '../../domain/models/turno.model.js';
 import { TurnoRepositoryPort } from '../../domain/ports/turno-repository.port.js';
 import { BeneficiarioRepositoryPort } from '../../../beneficiarios/domain/ports/beneficiario-repository.port.js';
 import { BeneficiarioModel } from '../../../beneficiarios/domain/models/beneficiario.model.js';
+import { obtenerFechaHoyColombia } from '../../utils/fecha-colombia.util.js';
 
 describe('EmitirTurnoUseCase (RF-03, HU-26, HU-27)', () => {
   let useCase: EmitirTurnoUseCase;
@@ -43,9 +48,11 @@ describe('EmitirTurnoUseCase (RF-03, HU-26, HU-27)', () => {
     vi.mocked(mockTurnoRepo.findByBeneficiarioYFecha).mockResolvedValue(null);
     vi.mocked(mockTurnoRepo.obtenerSiguienteNumeroTurno).mockResolvedValue(1);
 
+    const fechaHoy = obtenerFechaHoyColombia();
+
     const turnoEsperado = new TurnoModel(
       'uuid-turno-1',
-      new Date().toISOString().slice(0, 10),
+      fechaHoy,
       1,
       beneficiarioId,
       usuarioId,
@@ -83,7 +90,7 @@ describe('EmitirTurnoUseCase (RF-03, HU-26, HU-27)', () => {
   it('debe bloquear la acción con ConflictException (409) si el beneficiario ya tiene turno asignado hoy (HU-27 Prevención duplicados)', async () => {
     const beneficiarioId = 'uuid-beneficiario-1';
     const usuarioId = 'uuid-voluntario-1';
-    const fechaHoy = new Date().toISOString().slice(0, 10);
+    const fechaHoy = obtenerFechaHoyColombia();
 
     vi.mocked(mockBeneficiarioRepo.findById).mockResolvedValue(
       new BeneficiarioModel(beneficiarioId, undefined, 'CC', '1088234567', 'Ana', 'Ríos'),
@@ -103,5 +110,80 @@ describe('EmitirTurnoUseCase (RF-03, HU-26, HU-27)', () => {
 
     await expect(useCase.execute(beneficiarioId, usuarioId)).rejects.toThrow(ConflictException);
     expect(mockTurnoRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('debe rechazar con UnprocessableEntityException (422) si la jornada está cerrada (Refs #32)', async () => {
+    const originalEnv = process.env.JORNADA_ABIERTA;
+    process.env.JORNADA_ABIERTA = 'false';
+
+    try {
+      vi.mocked(mockBeneficiarioRepo.findById).mockResolvedValue(
+        new BeneficiarioModel('b-1', undefined, 'CC', '1088234567', 'Ana', 'Ríos'),
+      );
+
+      await expect(useCase.execute('b-1', 'u-1')).rejects.toThrow(
+        UnprocessableEntityException,
+      );
+      expect(mockTurnoRepo.save).not.toHaveBeenCalled();
+    } finally {
+      process.env.JORNADA_ABIERTA = originalEnv;
+    }
+  });
+
+  it('debe rechazar con UnprocessableEntityException (422) si se agota la capacidad máxima de raciones (Refs #32)', async () => {
+    const originalMax = process.env.MAX_RACIONES_DIARIAS;
+    process.env.MAX_RACIONES_DIARIAS = '20';
+
+    try {
+      vi.mocked(mockBeneficiarioRepo.findById).mockResolvedValue(
+        new BeneficiarioModel('b-1', undefined, 'CC', '1088234567', 'Ana', 'Ríos'),
+      );
+      vi.mocked(mockTurnoRepo.findByBeneficiarioYFecha).mockResolvedValue(null);
+      vi.mocked(mockTurnoRepo.obtenerSiguienteNumeroTurno).mockResolvedValue(21);
+
+      await expect(useCase.execute('b-1', 'u-1')).rejects.toThrow(
+        UnprocessableEntityException,
+      );
+      expect(mockTurnoRepo.save).not.toHaveBeenCalled();
+    } finally {
+      process.env.MAX_RACIONES_DIARIAS = originalMax;
+    }
+  });
+
+  it('debe procesar peticiones concurrentes de forma secuencial sin duplicar números (Refs #32)', async () => {
+    let siguienteConsecutivo = 26;
+
+    vi.mocked(mockBeneficiarioRepo.findById).mockImplementation((id: string) =>
+      Promise.resolve(new BeneficiarioModel(id, undefined, 'CC', '12345', 'Comensal', id)),
+    );
+    vi.mocked(mockTurnoRepo.findByBeneficiarioYFecha).mockResolvedValue(null);
+    vi.mocked(mockTurnoRepo.obtenerSiguienteNumeroTurno).mockImplementation(async () => {
+      // Simular latencia de consulta
+      await new Promise((r) => setTimeout(r, 10));
+      return siguienteConsecutivo++;
+    });
+    vi.mocked(mockTurnoRepo.save).mockImplementation(async (data: any) => {
+      await new Promise((r) => setTimeout(r, 5));
+      return new TurnoModel(
+        `t-${data.numeroTurno}`,
+        data.fecha,
+        data.numeroTurno,
+        data.beneficiarioId,
+        data.emitidoPorUsuarioId,
+        data.horaLlegada,
+        data.estado,
+      );
+    });
+
+    const resultados = await Promise.all([
+      useCase.execute('b-1', 'u-1'),
+      useCase.execute('b-2', 'u-1'),
+      useCase.execute('b-3', 'u-1'),
+      useCase.execute('b-4', 'u-1'),
+      useCase.execute('b-5', 'u-1'),
+    ]);
+
+    const numeros = resultados.map((r) => r.numeroTurno);
+    expect(numeros).toEqual([26, 27, 28, 29, 30]);
   });
 });

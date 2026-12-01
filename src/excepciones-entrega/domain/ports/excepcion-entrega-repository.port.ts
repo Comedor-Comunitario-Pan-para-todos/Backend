@@ -8,6 +8,7 @@ export interface ExcepcionPaginationOptions {
   desde?: Date;
   hasta?: Date;
   turnoId?: string;
+  autorizadoPorUsuarioId?: string;
 }
 
 export interface ExcepcionPaginatedResult {

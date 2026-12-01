@@ -6,6 +6,7 @@ import {
   type TurnoPaginatedResult,
   type TurnoRepositoryPort,
 } from '../../domain/ports/turno-repository.port.js';
+import { obtenerFechaHoyColombia } from '../../utils/fecha-colombia.util.js';
 
 @Injectable()
 export class ConsultarTurnosUseCase {
@@ -27,7 +28,7 @@ export class ConsultarTurnosUseCase {
   }
 
   async consultarPorBeneficiarioHoy(beneficiarioId: string): Promise<TurnoModel | null> {
-    const fecha = new Date().toISOString().slice(0, 10);
+    const fecha = obtenerFechaHoyColombia();
     return this.turnoRepo.findByBeneficiarioYFecha(beneficiarioId, fecha);
   }
 }
