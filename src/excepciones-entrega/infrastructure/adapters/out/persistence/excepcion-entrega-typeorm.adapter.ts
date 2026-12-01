@@ -74,6 +74,12 @@ export class ExcepcionEntregaTypeOrmAdapter implements ExcepcionEntregaRepositor
       query.andWhere('excepcion.turnoId = :turnoId', { turnoId: options.turnoId });
     }
 
+    if (options.autorizadoPorUsuarioId) {
+      query.andWhere('excepcion.autorizadoPorUsuarioId = :autorizadoPorUsuarioId', {
+        autorizadoPorUsuarioId: options.autorizadoPorUsuarioId,
+      });
+    }
+
     if (options.desde) {
       query.andWhere('excepcion.fechaHora >= :desde', { desde: options.desde });
     }
@@ -124,7 +130,6 @@ export class ExcepcionEntregaTypeOrmAdapter implements ExcepcionEntregaRepositor
               id: entity.turno.beneficiario.id,
               nombres: entity.turno.beneficiario.nombres,
               apellidos: entity.turno.beneficiario.apellidos,
-              numeroDocumento: entity.turno.beneficiario.numeroDocumento,
             }
           : undefined,
       };
@@ -134,7 +139,6 @@ export class ExcepcionEntregaTypeOrmAdapter implements ExcepcionEntregaRepositor
       model.autorizadoPorUsuario = {
         id: entity.autorizadoPorUsuario.id,
         nombreCompleto: entity.autorizadoPorUsuario.nombreCompleto,
-        email: entity.autorizadoPorUsuario.email,
       };
     }
 

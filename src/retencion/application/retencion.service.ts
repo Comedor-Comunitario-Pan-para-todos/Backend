@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   RETENCION_REPOSITORIO,
   type PlazosRetencion,
@@ -21,7 +16,7 @@ export class RetencionService {
     return this.repositorio.consultar(actorId);
   }
 
-  async actualizar(plazos: PlazosRetencion, actorId: string, password: string) {
+  async actualizar(plazos: PlazosRetencion, actorId: string) {
     for (const plazo of [plazos.diasBasicos, plazos.diasSensibles]) {
       if (!Number.isInteger(plazo) || plazo < 1 || plazo > 36500) {
         throw new BadRequestException(
@@ -29,16 +24,7 @@ export class RetencionService {
         );
       }
     }
-    const politica = await this.repositorio.actualizar(
-      plazos,
-      actorId,
-      password,
-    );
-    if (!politica)
-      throw new ForbiddenException(
-        'No se pudo confirmar la credencial de la Coordinadora',
-      );
-    return politica;
+    return this.repositorio.actualizar(plazos, actorId);
   }
 
   verificar(ahora = new Date()) {

@@ -10,14 +10,7 @@ import {
   getSchemaPath,
   ApiBadRequestResponse,
 } from '@nestjs/swagger';
-import {
-  IsInt,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-  MinLength,
-} from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -37,18 +30,6 @@ class PlazosRetencionDto {
   @Min(1)
   @Max(36500)
   diasSensibles: number;
-}
-
-class ActualizarRetencionDto extends PlazosRetencionDto {
-  @ApiProperty({
-    format: 'password',
-    writeOnly: true,
-    description: 'Contraseña actual de la Coordinadora',
-  })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
-  password: string;
 }
 
 class PoliticaRetencionDto extends PlazosRetencionDto {
@@ -100,7 +81,7 @@ class ConsultaRetencionDto {
 @ApiExtraModels(PlazosRetencionDto, PoliticaRetencionDto)
 @ApiUnauthorizedResponse()
 @ApiForbiddenResponse({
-  description: 'Rol no autorizado o contraseña incorrecta al actualizar',
+  description: 'Rol no autorizado',
 })
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RolEnum.COORDINADORA)
@@ -120,13 +101,9 @@ export class RetencionController {
   })
   @ApiOkResponse({ type: PoliticaRetencionDto })
   actualizar(
-    @Body() { password, diasBasicos, diasSensibles }: ActualizarRetencionDto,
+    @Body() { diasBasicos, diasSensibles }: PlazosRetencionDto,
     @Req() { user }: { user: { id: string } },
   ) {
-    return this.service.actualizar(
-      { diasBasicos, diasSensibles },
-      user.id,
-      password,
-    );
+    return this.service.actualizar({ diasBasicos, diasSensibles }, user.id);
   }
 }

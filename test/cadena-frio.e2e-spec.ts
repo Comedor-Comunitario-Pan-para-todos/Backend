@@ -36,6 +36,7 @@ const registradoEn = new Date('2026-11-22T13:00:00.000Z');
 
 describe('Cadena de frío (HTTP)', () => {
   let app: INestApplication<App>;
+  const crearEquipo = vi.fn().mockResolvedValue(equipo);
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -45,6 +46,7 @@ describe('Cadena de frío (HTTP)', () => {
         {
           provide: CADENA_FRIO_REPOSITORY,
           useValue: {
+            crearEquipo,
             listarEquipos: vi.fn().mockResolvedValue([equipo]),
             registrar: vi.fn((datos: ReporteIncidente, actor: string) =>
               datos.equipoId === equipo.id
@@ -217,6 +219,56 @@ describe('Cadena de frío (HTTP)', () => {
         .expect(403);
     },
   );
+
+  describe('Alta de equipos', () => {
+    const datos = { nombre: equipo.nombre, tipo: equipo.tipo };
+    const ruta = '/equipos-refrigeracion';
+
+    it('crea un equipo como coordinadora y recorta el nombre', async () => {
+      crearEquipo.mockClear();
+      await request(app.getHttpServer())
+        .post(ruta)
+        .set('Authorization', RolEnum.COORDINADORA)
+        .send({ ...datos, nombre: '  ' + datos.nombre + '  ' })
+        .expect(201, equipo);
+      expect(crearEquipo).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining(datos),
+      );
+    });
+
+    it.each([
+      { nombre: undefined },
+      { nombre: '  ' },
+      { nombre: 'x'.repeat(121) },
+      { nombre: 123 },
+      { tipo: undefined },
+      { tipo: 'OTRO' },
+      { activo: false },
+      { id: equipo.id },
+    ])('rechaza datos inválidos %j sin escribir', async (cambio) => {
+      crearEquipo.mockClear();
+      await request(app.getHttpServer())
+        .post(ruta)
+        .set('Authorization', RolEnum.COORDINADORA)
+        .send({ ...datos, ...cambio })
+        .expect(400);
+      expect(crearEquipo).not.toHaveBeenCalled();
+    });
+
+    it('exige sesión y niega el alta a todos los demás roles', async () => {
+      crearEquipo.mockClear();
+      const http = request(app.getHttpServer());
+      await http.post(ruta).send(datos).expect(401);
+      for (const rol of [
+        RolEnum.VOLUNTARIO,
+        RolEnum.PRESIDENTE_JAC,
+        RolEnum.DONANTE,
+      ]) {
+        await http.post(ruta).set('Authorization', rol).send(datos).expect(403);
+      }
+      expect(crearEquipo).not.toHaveBeenCalled();
+    });
+  });
 
   it('prohíbe reportar incidentes a la coordinadora', async () => {
     await request(app.getHttpServer())

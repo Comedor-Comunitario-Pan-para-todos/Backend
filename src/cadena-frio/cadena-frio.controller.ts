@@ -14,6 +14,7 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -31,6 +32,8 @@ import {
   IncidenteDto,
 } from './dto/incidente.dto.js';
 
+import { CrearEquipoRefrigeracionDto } from './dto/crear-equipo-refrigeracion.dto.js';
+
 @ApiTags('Cadena de frío')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse()
@@ -45,6 +48,15 @@ export class CadenaFrioController {
   @ApiOkResponse({ type: [EquipoRefrigeracionDto] })
   listarEquipos(@Req() { user }: { user: { id: string } }) {
     return this.service.listarEquipos(user.id);
+  }
+
+  @Post('equipos-refrigeracion')
+  @Roles(RolEnum.COORDINADORA)
+  @ApiOperation({ summary: 'Dar de alta un equipo de refrigeración activo' })
+  @ApiCreatedResponse({ type: EquipoRefrigeracionDto })
+  @ApiBadRequestResponse({ description: 'Nombre o tipo de equipo inválido' })
+  crearEquipo(@Body() dto: CrearEquipoRefrigeracionDto) {
+    return this.service.crearEquipo(dto);
   }
 
   @Post('incidentes-cadena-frio')

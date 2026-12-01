@@ -26,17 +26,14 @@ export interface BitacoraRetencion {
 }
 
 export interface RetencionRepositorio {
-  consultar(
-    actorId: string,
-  ): Promise<{
+  consultar(actorId: string): Promise<{
     politica: PoliticaRetencion | null;
     historial: BitacoraRetencion[];
   }>;
   actualizar(
     plazos: PlazosRetencion,
     actorId: string,
-    password: string,
-  ): Promise<PoliticaRetencion | null>;
+  ): Promise<PoliticaRetencion>;
   verificar(ahora: Date): Promise<void>;
 }
 
