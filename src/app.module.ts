@@ -29,6 +29,13 @@ import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/p
 import { AlertasCaducidadModule } from './alertas-caducidad/alertas-caducidad.module.js';
 import { NotificacionCaducidadEntity } from './alertas-caducidad/infrastructure/adapters/out/persistence/notificacion-caducidad.entity.js';
 import { CrearNotificacionesCaducidad1795900000000 } from './alertas-caducidad/infrastructure/migrations/1795900000000-crear-notificaciones-caducidad.js';
+import { DonacionesModule } from './donaciones/donaciones.module.js';
+import { OfertaDonacionEntity } from './donaciones/infrastructure/adapters/out/persistence/oferta-donacion.entity.js';
+import {
+  DonacionEntity,
+  ItemDonacionEntity,
+} from './donaciones/infrastructure/adapters/out/persistence/donacion.entity.js';
+import { CrearDonaciones1795950000000 } from './donaciones/infrastructure/migrations/1795950000000-crear-donaciones.js';
 
 import { ConsentimientosModule } from './consentimientos/consentimientos.module.js';
 import { consentimientoBeneficiarioSchema } from './consentimientos/infrastructure/consentimiento.schema.js';
@@ -84,6 +91,9 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           ExcepcionEntrega,
           LoteInventarioEntity,
           NotificacionCaducidadEntity,
+          OfertaDonacionEntity,
+          DonacionEntity,
+          ItemDonacionEntity,
           equipoRefrigeracionSchema,
           incidenteCadenaFrioSchema,
           accesoCatalogoSchema,
@@ -104,6 +114,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearLogExportaciones1795713600000,
           CrearConsultasReportes1795800000000,
           CrearNotificacionesCaducidad1795900000000,
+          CrearDonaciones1795950000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL
@@ -126,6 +137,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     RetencionModule,
     InventarioModule,
     AlertasCaducidadModule,
+    DonacionesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
