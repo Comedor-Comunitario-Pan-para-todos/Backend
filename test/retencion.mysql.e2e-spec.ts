@@ -3,7 +3,6 @@ import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
-import { hash } from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
@@ -21,7 +20,6 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
   'Retención (MariaDB y JWT)',
   () => {
     const database = 'rf22_test_' + randomUUID().replaceAll('-', '');
-    const password = 'Clave-coord-prueba';
     let admin: DataSource | undefined;
     let creada = false;
     let app: INestApplication<App> | undefined;
@@ -65,7 +63,7 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       operador = await db.getRepository(Usuario).save({
         email: 'rf22@example.test',
         nombreCompleto: 'Coordinadora RF22',
-        password: await hash(password, 10),
+        password: 'fixture',
         rol,
       });
       auth =
@@ -95,12 +93,8 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       );
       expect(doc.paths['/retencion'].get?.responses).toHaveProperty('200');
       expect(doc.paths['/retencion'].put?.responses).toHaveProperty('403');
-      expect(doc.components?.schemas?.ActualizarRetencionDto).toMatchObject({
-        required: expect.arrayContaining([
-          'diasBasicos',
-          'diasSensibles',
-          'password',
-        ]),
+      expect(doc.components?.schemas?.PlazosRetencionDto).toMatchObject({
+        required: expect.arrayContaining(['diasBasicos', 'diasSensibles']),
       });
       const runner = db.createQueryRunner();
       try {
@@ -122,12 +116,12 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
         .expect(200, { politica: null, historial: [] });
     });
 
-    it('confirma la contraseña y registra consultas y cambios con operador y valores', async () => {
+    it('actualiza con JWT y registra consultas y cambios con operador y valores', async () => {
       const inicio = performance.now();
       const primera = await http
         .put('/retencion')
         .set('Authorization', auth)
-        .send({ diasBasicos: 60, diasSensibles: 30, password })
+        .send({ diasBasicos: 60, diasSensibles: 30 })
         .expect(200);
       expect(performance.now() - inicio).toBeLessThan(2000);
       expect(primera.body).toMatchObject({
@@ -139,12 +133,7 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       await http
         .put('/retencion')
         .set('Authorization', auth)
-        .send({ diasBasicos: 1, diasSensibles: 1, password: 'incorrecta' })
-        .expect(403);
-      await http
-        .put('/retencion')
-        .set('Authorization', auth)
-        .send({ diasBasicos: -1, diasSensibles: 4, password })
+        .send({ diasBasicos: -1, diasSensibles: 4 })
         .expect(400);
       const intacta = await http
         .get('/retencion')
@@ -155,7 +144,7 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       await http
         .put('/retencion')
         .set('Authorization', auth)
-        .send({ diasBasicos: 100, diasSensibles: 20, password })
+        .send({ diasBasicos: 100, diasSensibles: 20 })
         .expect(200);
       const consulta = await http
         .get('/retencion')
@@ -254,7 +243,7 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       await http
         .put('/retencion')
         .set('Authorization', auth)
-        .send({ diasBasicos: 200, diasSensibles: 200, password })
+        .send({ diasBasicos: 200, diasSensibles: 200 })
         .expect(200);
       expect(
         await db.query(

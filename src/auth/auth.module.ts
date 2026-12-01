@@ -52,13 +52,6 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
       useClass: JwtTokenAdapter,
     },
   ],
-  exports: [
-    AuthService,
-    JwtAuthGuard,
-    RolesGuard,
-    PassportModule,
-    JwtModule,
-    PASSWORD_HASHER_PORT,
-  ],
+  exports: [AuthService, JwtAuthGuard, RolesGuard, PassportModule, JwtModule],
 })
 export class AuthModule {}
