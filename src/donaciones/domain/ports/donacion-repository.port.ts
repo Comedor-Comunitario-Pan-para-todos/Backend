@@ -2,9 +2,11 @@ import type {
   DonacionModel,
   EstadoOfertaDonacionEnum,
   OfertaDonacionModel,
+  ReciboDonacionModel,
 } from '../models/donacion.model.js';
 
 export const DONACION_REPOSITORY_PORT = Symbol('DONACION_REPOSITORY_PORT');
+export const RECIBO_PDF_GENERATOR_PORT = Symbol('RECIBO_PDF_GENERATOR_PORT');
 
 export interface FiltrosConsultaOfertas {
   estado?: EstadoOfertaDonacionEnum;
@@ -43,4 +45,12 @@ export interface DonacionRepositoryPort {
   searchDonaciones(
     filtros: FiltrosConsultaDonaciones,
   ): Promise<ResultadoPaginadoDonaciones<DonacionModel>>;
+
+  saveRecibo(recibo: ReciboDonacionModel): Promise<ReciboDonacionModel>;
+  findReciboByDonacionId(donacionId: string): Promise<ReciboDonacionModel | null>;
+  generarSiguienteCodigoRecibo(fecha?: Date): Promise<string>;
+}
+
+export interface ReciboPdfGeneratorPort {
+  generarPdfRecibo(recibo: ReciboDonacionModel): Promise<Buffer>;
 }

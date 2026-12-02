@@ -2,16 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolEnum } from '../usuarios/enums/rol.enum.js';
 import type { DonacionesUseCase } from './application/use-cases/donaciones.use-case.js';
 import type { OfertasDonacionUseCase } from './application/use-cases/ofertas-donacion.use-case.js';
+import type { ReciboDonacionUseCase } from './application/use-cases/recibo-donacion.use-case.js';
 import { DonacionesController } from './donaciones.controller.js';
 import { OfertasDonacionController } from './ofertas-donacion.controller.js';
 import { TipoPesoDonacionEnum } from './domain/models/donacion.model.js';
 import { UnidadMedidaInsumoEnum } from '../inventario/domain/models/lote-inventario.model.js';
 
-describe('Controladores de Donaciones y Ofertas (RF-11)', () => {
+describe('Controladores de Donaciones y Ofertas (RF-11 y RF-12)', () => {
   let ofertasController: OfertasDonacionController;
   let donacionesController: DonacionesController;
   let mockOfertasUseCase: OfertasDonacionUseCase;
   let mockDonacionesUseCase: DonacionesUseCase;
+  let mockReciboUseCase: ReciboDonacionUseCase;
 
   beforeEach(() => {
     mockOfertasUseCase = {
@@ -28,8 +30,22 @@ describe('Controladores de Donaciones y Ofertas (RF-11)', () => {
       consultarDonacionPorId: vi.fn().mockResolvedValue({ id: 'don-1' }),
     } as unknown as DonacionesUseCase;
 
+    mockReciboUseCase = {
+      emitirRecibo: vi.fn().mockResolvedValue({
+        id: 'rec-1',
+        codigoRecibo: 'REC-2026-0001',
+        advertencias: [],
+        tieneDatosIncompletos: false,
+      }),
+      descargarReciboPdf: vi.fn().mockResolvedValue({
+        buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+        codigoRecibo: 'REC-2026-0001',
+        advertencias: ['Peso estimado'],
+      }),
+    } as unknown as ReciboDonacionUseCase;
+
     ofertasController = new OfertasDonacionController(mockOfertasUseCase);
-    donacionesController = new DonacionesController(mockDonacionesUseCase);
+    donacionesController = new DonacionesController(mockDonacionesUseCase, mockReciboUseCase);
   });
 
   it('debe filtrar ofertas por donanteId cuando quien consulta tiene rol DONANTE', async () => {
@@ -80,5 +96,35 @@ describe('Controladores de Donaciones y Ofertas (RF-11)', () => {
 
     expect(res.tipoPeso).toBe(TipoPesoDonacionEnum.MEDIDO);
     expect(mockDonacionesUseCase.registrarDonacion).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe emitir un recibo oficial vinculado a la donación', async () => {
+    const res = await donacionesController.emitirRecibo(
+      'don-1',
+      { observaciones: 'Todo ok' },
+      { user: { id: 'coord-1' } },
+    );
+
+    expect(res.codigoRecibo).toBe('REC-2026-0001');
+    expect(mockReciboUseCase.emitirRecibo).toHaveBeenCalledWith('don-1', 'coord-1', {
+      observaciones: 'Todo ok',
+    });
+  });
+
+  it('debe descargar el PDF del recibo con cabeceras de contenido y advertencias', async () => {
+    const resMock = {
+      setHeader: vi.fn(),
+      end: vi.fn(),
+    } as any;
+
+    await donacionesController.descargarReciboPdf(
+      'don-1',
+      { user: { id: 'coord-1', rol: { nombre: RolEnum.COORDINADORA } } },
+      resMock,
+    );
+
+    expect(resMock.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+    expect(resMock.setHeader).toHaveBeenCalledWith('X-Advertencias-Count', '1');
+    expect(resMock.end).toHaveBeenCalled();
   });
 });

@@ -120,3 +120,40 @@ export class RespuestaPaginadaDonacionesDto {
   @ApiProperty() limit: number;
   @ApiProperty() totalPages: number;
 }
+
+export class ItemReciboResponseDto {
+  @ApiProperty() nombreInsumo: string;
+  @ApiProperty() categoria: string;
+  @ApiProperty() cantidadRecibida: number;
+  @ApiProperty({ enum: UnidadMedidaInsumoEnum }) unidadMedida: UnidadMedidaInsumoEnum;
+  @ApiProperty() pesoKg: number;
+  @ApiProperty({ enum: TipoPesoDonacionEnum }) tipoPeso: TipoPesoDonacionEnum;
+}
+
+export class ReciboDonacionResponseDto {
+  @ApiProperty() id: string;
+  @ApiProperty({ example: 'REC-2026-0001' }) codigoRecibo: string;
+  @ApiProperty() donacionId: string;
+  @ApiProperty({ example: 'DON-2026-0001' }) codigoDonacion: string;
+  @ApiPropertyOptional({ nullable: true }) donanteId?: string | null;
+  @ApiProperty() nombreDonante: string;
+  @ApiProperty() tipoDonante: string;
+  @ApiProperty() pesoTotalKg: number;
+  @ApiProperty({ enum: TipoPesoDonacionEnum }) tipoPeso: TipoPesoDonacionEnum;
+  @ApiProperty() fechaRecepcion: Date;
+  @ApiProperty({ type: [ItemReciboResponseDto] }) items: ItemReciboResponseDto[];
+  @ApiProperty({
+    type: [String],
+    description: 'Advertencias generadas cuando la donación tiene datos incompletos (no bloquea la emisión)',
+  })
+  advertencias: string[];
+  @ApiProperty({
+    description: 'Indica true si la donación presentó datos faltantes o peso estimado',
+  })
+  tieneDatosIncompletos: boolean;
+  @ApiProperty() emitidoPorId: string;
+  @ApiProperty() fechaEmision: Date;
+  @ApiPropertyOptional({ nullable: true }) observaciones?: string | null;
+  @ApiPropertyOptional() createdAt?: Date;
+  @ApiPropertyOptional() updatedAt?: Date;
+}

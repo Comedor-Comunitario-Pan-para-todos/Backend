@@ -185,3 +185,13 @@ export class CrearDonacionDto {
   @IsOptional()
   observaciones?: string;
 }
+
+export class GenerarReciboDonacionDto {
+  @ApiPropertyOptional({
+    description: 'Observaciones adicionales para incluir en el recibo o certificado',
+    example: 'Entregado en jornada matutina sin novedades de empaque.',
+  })
+  @IsString()
+  @IsOptional()
+  observaciones?: string;
+}
