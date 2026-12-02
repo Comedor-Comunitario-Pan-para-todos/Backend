@@ -35,5 +35,7 @@ export const bitacoraRetencionSchema = new EntitySchema<BitacoraRetencion>({
     vigente: { type: 'simple-json', nullable: true },
     basicosPendientes: { type: 'int', nullable: true },
     sensiblesPendientes: { type: 'int', nullable: true },
+    fichasEliminadas: { type: 'int', nullable: true },
+    fichasDepuradas: { type: 'int', nullable: true },
   },
 });

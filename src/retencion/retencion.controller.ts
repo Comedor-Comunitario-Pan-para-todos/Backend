@@ -60,6 +60,20 @@ class EventoRetencionDto {
     number | null;
   @ApiProperty({ type: 'integer', nullable: true }) sensiblesPendientes:
     number | null;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'Fichas eliminadas por vencer el plazo básico',
+  })
+  fichasEliminadas: number | null;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'Fichas conservadas cuyos datos sensibles se borraron',
+  })
+  fichasDepuradas: number | null;
 }
 
 class ConsultaRetencionDto {

@@ -68,7 +68,7 @@ export class RetencionTypeOrmAdapter implements RetencionRepositorio {
   }
 
   verificar(ahora: Date) {
-    return this.db.transaction(async (manager) => {
+    return this.db.transaction('SERIALIZABLE', async (manager) => {
       const politica = await this.leerPolitica(manager, true);
       if (!politica) return;
 
@@ -79,7 +79,7 @@ export class RetencionTypeOrmAdapter implements RetencionRepositorio {
         ahora.getTime() - politica.diasSensibles * DIA_MS,
       );
 
-      // La tabla derivada se reemplaza en una transacción; ningún expediente se modifica.
+      // El cálculo, el borrado y la bitácora comparten una transacción.
       await manager.query('DELETE FROM retencion_pendiente_verificacion');
       await manager.query(
         `
@@ -116,20 +116,62 @@ export class RetencionTypeOrmAdapter implements RetencionRepositorio {
       `,
         [ahora, limiteBasico, limiteSensible],
       );
-      const [totales] = await manager.query<
-        { basicos: string | null; sensibles: string | null }[]
-      >(
-        'SELECT SUM(datosBasicos) AS basicos, SUM(datosSensibles) AS sensibles FROM retencion_pendiente_verificacion',
-      );
+      const { fichasEliminadas, fichasDepuradas } =
+        await this.borrarVencidos(manager);
+      await manager.query('DELETE FROM retencion_pendiente_verificacion');
       await this.auditar(manager, EventoRetencion.VERIFICACION, null, ahora, {
         vigente: {
           diasBasicos: politica.diasBasicos,
           diasSensibles: politica.diasSensibles,
         },
-        basicosPendientes: Number(totales.basicos ?? 0),
-        sensiblesPendientes: Number(totales.sensibles ?? 0),
+        basicosPendientes: 0,
+        sensiblesPendientes: 0,
+        fichasEliminadas,
+        fichasDepuradas,
       });
     });
+  }
+
+  private async borrarVencidos(manager: EntityManager) {
+    const depuracion = await manager.query<{ affectedRows: number }>(`
+      UPDATE beneficiarios b
+      JOIN retencion_pendiente_verificacion p ON p.beneficiarioId = b.id
+      SET b.numeroDocumento = NULL, b.tipoDocumento = NULL, b.telefono = NULL,
+          b.clasificacionSocioeconomica = NULL, b.nivelRegistro = 'BASICO',
+          b.updatedAt = b.updatedAt
+      WHERE p.datosSensibles = 1 AND p.datosBasicos = 0
+    `);
+
+    await manager.query(`
+      DELETE e FROM excepciones_entrega e
+      JOIN turnos_atencion t ON t.id = e.turnoId
+      JOIN retencion_pendiente_verificacion p ON p.beneficiarioId = t.beneficiarioId
+      WHERE p.datosBasicos = 1
+    `);
+    await manager.query(`
+      DELETE t FROM turnos_atencion t
+      JOIN retencion_pendiente_verificacion p ON p.beneficiarioId = t.beneficiarioId
+      WHERE p.datosBasicos = 1
+    `);
+    await manager.query(`
+      DELETE c FROM consentimientos_beneficiarios c
+      JOIN retencion_pendiente_verificacion p ON p.beneficiarioId = c.beneficiarioId
+      WHERE p.datosBasicos = 1
+    `);
+    await manager.query(`
+      DELETE a FROM autorizaciones_tutor a
+      JOIN retencion_pendiente_verificacion p ON p.beneficiarioId = a.beneficiarioId
+      WHERE p.datosBasicos = 1
+    `);
+    const borrado = await manager.query<{ affectedRows: number }>(`
+      DELETE b FROM beneficiarios b
+      JOIN retencion_pendiente_verificacion p ON p.beneficiarioId = b.id
+      WHERE p.datosBasicos = 1
+    `);
+    return {
+      fichasEliminadas: borrado.affectedRows,
+      fichasDepuradas: depuracion.affectedRows,
+    };
   }
 
   private async leerPolitica(
@@ -157,7 +199,12 @@ export class RetencionTypeOrmAdapter implements RetencionRepositorio {
     detalles: Partial<
       Pick<
         BitacoraRetencion,
-        'anterior' | 'vigente' | 'basicosPendientes' | 'sensiblesPendientes'
+        | 'anterior'
+        | 'vigente'
+        | 'basicosPendientes'
+        | 'sensiblesPendientes'
+        | 'fichasEliminadas'
+        | 'fichasDepuradas'
       >
     > = {},
   ) {
@@ -170,6 +217,8 @@ export class RetencionTypeOrmAdapter implements RetencionRepositorio {
       vigente: null,
       basicosPendientes: null,
       sensiblesPendientes: null,
+      fichasEliminadas: null,
+      fichasDepuradas: null,
       ...detalles,
     });
   }
