@@ -365,6 +365,15 @@ del tutor como un permiso del adulto.
 
 ## RF-18 · Exportación de padrón a Excel
 
+La pantalla consulta `GET /exportaciones/beneficiarios/resumen?desde=AAAA-MM-DD&hasta=AAAA-MM-DD`.
+El resumen cuenta personas con turnos atendidos en el rango, separadas según
+si tienen autorización vigente para el reporte a la Alcaldía. El Presidente
+de la JAC descarga ese mismo conjunto con
+`GET /exportaciones/beneficiarios.xlsx?desde=AAAA-MM-DD&hasta=AAAA-MM-DD&responsabilidadAceptada=true`.
+El archivo incluye el número de visitas y la aceptación queda en la auditoría.
+Si se omite `responsabilidadAceptada`, se conserva la descarga por fecha de
+autorización descrita a continuación.
+
 `GET /exportaciones/beneficiarios.xlsx` requiere JWT de `PRESIDENTE_JAC`.
 Devuelve el binario OOXML con
 `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,

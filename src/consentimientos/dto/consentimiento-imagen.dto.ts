@@ -50,7 +50,7 @@ export class RegistrarSolicitudConsentimientoDto extends OmitType(
     minimum: 1,
     maximum: 2147483647,
     description:
-      'Para USO_IMAGEN. En el formato abreviado el consentimiento se registra como verbal con testigo.',
+      'Para USO_IMAGEN o ATENCION_ALIMENTARIA. El formato abreviado registra consentimiento verbal con testigo.',
   })
   @ValidateIf((_dto, valor: unknown) => valor !== undefined)
   @IsInt()

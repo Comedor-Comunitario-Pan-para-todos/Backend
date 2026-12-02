@@ -55,6 +55,7 @@ import { CrearAutorizacionesTutor1795540800000 } from './consentimientos/infrast
 
 import { ExportacionesModule } from './exportaciones/exportaciones.module.js';
 import { logExportacionSchema } from './exportaciones/infrastructure/log-exportacion.schema.js';
+import { AuditarResponsabilidadExportacion1796100000000 } from './exportaciones/infrastructure/migrations/1796100000000-auditar-responsabilidad-exportacion.js';
 import { CrearLogExportaciones1795713600000 } from './exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
 import { ReportesModule } from './reportes/reportes.module.js';
 import { AsistenciaDiariaView } from './reportes/infrastructure/asistencia-diaria.view.js';
@@ -132,6 +133,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearDonaciones1795950000000,
           CrearRecibosDonacion1795980000000,
           CrearTrazabilidadDonaciones1796000000000,
+          AuditarResponsabilidadExportacion1796100000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL

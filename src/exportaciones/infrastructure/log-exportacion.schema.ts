@@ -7,6 +7,7 @@ export const logExportacionSchema = new EntitySchema<{
   total: number;
   desde: string | null;
   hasta: string | null;
+  responsabilidadAceptada: boolean | null;
 }>({
   name: 'LogExportacion',
   tableName: 'log_exportaciones_beneficiarios',
@@ -18,5 +19,6 @@ export const logExportacionSchema = new EntitySchema<{
     total: { type: 'int', unsigned: true },
     desde: { type: 'date', nullable: true },
     hasta: { type: 'date', nullable: true },
+    responsabilidadAceptada: { type: 'boolean', nullable: true },
   },
 });
