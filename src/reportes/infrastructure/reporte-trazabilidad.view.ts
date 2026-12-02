@@ -2,6 +2,7 @@ import { ViewColumn, ViewEntity } from 'typeorm';
 
 @ViewEntity({
   name: 'reporte_trazabilidad',
+  synchronize: false,
   expression: `
     SELECT
       periodo,
