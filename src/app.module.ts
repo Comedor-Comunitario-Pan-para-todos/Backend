@@ -71,6 +71,10 @@ import {
   bitacoraRetencionSchema,
 } from './retencion/infrastructure/retencion.schemas.js';
 import { CrearRetencion1795627200000 } from './retencion/infrastructure/migrations/1795627200000-crear-retencion.js';
+import { InduccionModule } from './induccion/induccion.module.js';
+import { ChecklistInduccion } from './induccion/entities/checklist-induccion.entity.js';
+import { ProgresoInduccion } from './induccion/entities/progreso-induccion.entity.js';
+import { CrearInduccion1796050000000 } from './induccion/infrastructure/migrations/1796050000000-crear-induccion.js';
 
 @Module({
   imports: [
@@ -122,6 +126,8 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           consultaReporteSchema,
           politicaRetencionSchema,
           bitacoraRetencionSchema,
+          ChecklistInduccion,
+          ProgresoInduccion,
         ],
         migrations: [
           CrearCadenaFrio1795305600000,
@@ -135,6 +141,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearDonaciones1795950000000,
           CrearRecibosDonacion1795980000000,
           CrearTrazabilidadDonaciones1796000000000,
+          CrearInduccion1796050000000,
           AuditarResponsabilidadExportacion1796100000000,
           CrearVoluntariado1796150000000,
           TemperaturaOpcional1796200000000,
@@ -162,6 +169,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
     InventarioModule,
     AlertasCaducidadModule,
     DonacionesModule,
+    InduccionModule,
   ],
   controllers: [AppController],
   providers: [AppService],
