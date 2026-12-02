@@ -10,6 +10,7 @@ import { UsuariosModule } from './usuarios/usuarios.module.js';
 import { BeneficiariosModule } from './beneficiarios/beneficiarios.module.js';
 import { Beneficiario } from './beneficiarios/entities/beneficiario.entity.js';
 import { Barrio } from './beneficiarios/entities/barrio.entity.js';
+import { AuditarBorradoRetencion1796300000000 } from './retencion/infrastructure/migrations/1796300000000-auditar-borrado-retencion.js';
 import { CrearBarrios1796250000000 } from './beneficiarios/infrastructure/migrations/1796250000000-crear-barrios.js';
 import { CadenaFrioModule } from './cadena-frio/cadena-frio.module.js';
 import {
@@ -149,6 +150,7 @@ import { CrearInduccion1796050000000 } from './induccion/infrastructure/migratio
           CrearVoluntariado1796150000000,
           TemperaturaOpcional1796200000000,
           CrearBarrios1796250000000,
+          AuditarBorradoRetencion1796300000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL

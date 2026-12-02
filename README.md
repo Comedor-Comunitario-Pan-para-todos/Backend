@@ -453,10 +453,17 @@ teléfono y clasificación socioeconómica. Las consultas y cambios quedan
 auditados con el identificador del operador de la sesión.
 
 El job verifica al primer minuto del arranque y luego cada 24 horas. Si no
-hay política configurada, no hace nada. La tabla de verificación mantiene
-solo las marcas vigentes y la bitácora muestra sus totales. Un cambio de
-política invalida las marcas previas. RF-22 deja los expedientes pendientes
-de verificación, sin ejecutar eliminación ni anonimización automática.
+hay política configurada, espera hasta la siguiente ejecución. Dentro de una
+transacción, marca los expedientes vencidos y aplica la política vigente:
+
+- Si vence solo el plazo sensible, borra documento, teléfono y clasificación
+  socioeconómica, convierte la ficha a nivel básico y conserva su última actividad.
+- Si vence el plazo básico, elimina definitivamente la ficha, sus turnos,
+  excepciones de entrega, consentimientos y autorizaciones de tutor con sus
+  soportes. Los reportes calculados desde esos turnos pueden cambiar.
+
+El evento `VERIFICACION` incluye `fichasEliminadas` y `fichasDepuradas`.
+Una falla revierte toda la ejecución, incluida su bitácora.
 
 La migración es reversible antes de escribir bitácora. La suite con MariaDB
 usa una base local temporal y se habilita con `RF22_MYSQL_E2E=1`.

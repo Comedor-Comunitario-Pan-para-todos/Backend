@@ -7,6 +7,17 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  EstadoAutorizacionTutor,
+  ParentescoTutor,
+  TipoDocumentoTutor,
+} from '../src/consentimientos/domain/autorizacion-tutor.js';
+import { MetodoConsentimiento } from '../src/consentimientos/domain/consentimiento.js';
+import { autorizacionTutorSchema } from '../src/consentimientos/infrastructure/autorizacion-tutor.schema.js';
+import { consentimientoBeneficiarioSchema } from '../src/consentimientos/infrastructure/consentimiento.schema.js';
+import { ExcepcionEntrega } from '../src/excepciones-entrega/entities/excepcion-entrega.entity.js';
+import { TipoExcepcionEnum } from '../src/excepciones-entrega/enums/tipo-excepcion.enum.js';
+import { AuditarBorradoRetencion1796300000000 } from '../src/retencion/infrastructure/migrations/1796300000000-auditar-borrado-retencion.js';
 import { CrearRetencion1795627200000 } from '../src/retencion/infrastructure/migrations/1795627200000-crear-retencion.js';
 import { AppModule } from '../src/app.module.js';
 import { Beneficiario } from '../src/beneficiarios/entities/beneficiario.entity.js';
@@ -98,9 +109,12 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       });
       const runner = db.createQueryRunner();
       try {
+        const auditoria = new AuditarBorradoRetencion1796300000000();
+        await auditoria.down(runner);
         await new CrearRetencion1795627200000().down(runner);
         expect(await runner.hasTable('politica_retencion')).toBe(false);
         await new CrearRetencion1795627200000().up(runner);
+        await auditoria.up(runner);
         expect(await runner.hasTable('retencion_pendiente_verificacion')).toBe(
           true,
         );
@@ -165,7 +179,7 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
       );
     });
 
-    it('marca plazos independientes, incluye desactivados, respeta actividad reciente y conserva datos', async () => {
+    it('borra por plazos independientes, incluye desactivados y conserva fichas con actividad reciente', async () => {
       const dia = 86_400_000;
       const hoy = new Date();
       const beneficiarios = db.getRepository(Beneficiario);
@@ -203,30 +217,95 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
         numeroTurno: 1,
       });
 
+      const turnoVencido = await db.getRepository(TurnoAtencion).save({
+        beneficiarioId: desactivado.id,
+        emitidoPorUsuarioId: operador.id,
+        fecha: antigua.toISOString().slice(0, 10),
+        horaLlegada: '11:00:00',
+        numeroTurno: 1,
+        updatedAt: antigua,
+      });
+      const excepcion = await db.getRepository(ExcepcionEntrega).save({
+        turnoId: turnoVencido.id,
+        autorizadoPorUsuarioId: operador.id,
+        tipoExcepcion: TipoExcepcionEnum.RACION_EXTRA,
+        justificacion: 'Prueba de retención',
+        updatedAt: antigua,
+      });
+      const consentimientoId = randomUUID();
+      const tutorId = randomUUID();
+      await db.manager.insert(autorizacionTutorSchema, {
+        id: tutorId,
+        beneficiarioId: desactivado.id,
+        nombreTutor: 'Tutor ficticio',
+        tipoDocumentoTutor: TipoDocumentoTutor.CC,
+        numeroDocumentoTutor: '111',
+        parentesco: ParentescoTutor.PADRE,
+        telefonoTutor: '1234567',
+        estado: EstadoAutorizacionTutor.ACTIVA,
+        aprobadaPorId: operador.id,
+        fechaAprobacion: antigua,
+        soporte: Buffer.from('%PDF-prueba'),
+        soporteTipoMime: 'application/pdf',
+        soporteTamanoBytes: 11,
+      });
+      await db.manager.insert(consentimientoBeneficiarioSchema, {
+        id: consentimientoId,
+        beneficiarioId: desactivado.id,
+        finalidad: 'USO_IMAGEN',
+        aceptado: true,
+        versionTexto: 1,
+        metodo: MetodoConsentimiento.FIRMA_SIMPLE,
+        registradoPorId: operador.id,
+        registradoEn: antigua,
+        autorizacionTutorId: tutorId,
+        activaImagen: true,
+      });
+
       await app!.get(RetencionService).verificar(hoy);
-      const marcas = await db.query(
-        'SELECT beneficiarioId, datosBasicos, datosSensibles FROM retencion_pendiente_verificacion',
-      );
-      expect(marcas).toHaveLength(3);
-      expect(marcas).toEqual(
-        expect.arrayContaining([
-          {
-            beneficiarioId: soloSensible.id,
-            datosBasicos: 0,
-            datosSensibles: 1,
-          },
-          { beneficiarioId: soloBasico.id, datosBasicos: 1, datosSensibles: 0 },
-          {
-            beneficiarioId: desactivado.id,
-            datosBasicos: 1,
-            datosSensibles: 1,
-          },
-        ]),
-      );
-      expect(await beneficiarios.count({ withDeleted: true })).toBe(4);
       expect(
-        (await beneficiarios.findOneByOrFail({ id: soloSensible.id })).telefono,
-      ).toBe('1234567');
+        await db.query('SELECT * FROM retencion_pendiente_verificacion'),
+      ).toEqual([]);
+      expect(await beneficiarios.count({ withDeleted: true })).toBe(2);
+      expect(
+        await beneficiarios.findOne({
+          where: { id: soloBasico.id },
+          withDeleted: true,
+        }),
+      ).toBeNull();
+      expect(
+        await beneficiarios.findOne({
+          where: { id: desactivado.id },
+          withDeleted: true,
+        }),
+      ).toBeNull();
+      expect(
+        await db.manager.findOneBy(TurnoAtencion, { id: turnoVencido.id }),
+      ).toBeNull();
+      expect(
+        await db.manager.findOneBy(ExcepcionEntrega, { id: excepcion.id }),
+      ).toBeNull();
+      expect(
+        await db.manager.findOneBy(consentimientoBeneficiarioSchema, {
+          id: consentimientoId,
+        }),
+      ).toBeNull();
+      expect(
+        await db.manager.findOneBy(autorizacionTutorSchema, { id: tutorId }),
+      ).toBeNull();
+      expect(
+        await beneficiarios.findOneByOrFail({ id: soloSensible.id }),
+      ).toMatchObject({
+        nombres: ficha.nombres,
+        telefono: null,
+        updatedAt: soloSensible.updatedAt,
+      });
+      expect(
+        await beneficiarios.findOneByOrFail({ id: activo.id }),
+      ).toMatchObject({
+        numeroDocumento: 'RF22-2',
+      });
+
       const consulta = await http
         .get('/retencion')
         .set('Authorization', auth)
@@ -235,11 +314,22 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
         ({ evento }: { evento: string }) => evento === 'VERIFICACION',
       );
       expect(verificacion).toMatchObject({
-        basicosPendientes: 2,
-        sensiblesPendientes: 2,
+        basicosPendientes: 0,
+        sensiblesPendientes: 0,
+        fichasEliminadas: 2,
+        fichasDepuradas: 1,
         operadorId: null,
       });
       expect(JSON.stringify(verificacion)).not.toContain(soloSensible.id);
+      await app!.get(RetencionService).verificar(new Date(hoy.getTime() + 1));
+      const repeticion = await http
+        .get('/retencion')
+        .set('Authorization', auth)
+        .expect(200);
+      expect(repeticion.body.historial[0]).toMatchObject({
+        fichasEliminadas: 0,
+        fichasDepuradas: 0,
+      });
       await http
         .put('/retencion')
         .set('Authorization', auth)
@@ -255,6 +345,49 @@ describe.skipIf(process.env.RF22_MYSQL_E2E !== '1')(
         await db.query(
           'SELECT beneficiarioId FROM retencion_pendiente_verificacion',
         ),
+      ).toEqual([]);
+    });
+
+    it('revierte la depuración y el borrado si falla la bitácora', async () => {
+      const ahora = new Date();
+      const dia = 86_400_000;
+      const repo = db.getRepository(Beneficiario);
+      const base = {
+        nombres: 'Prueba',
+        apellidos: 'Reversión',
+        fechaNacimiento: '1990-01-01',
+      };
+      await http
+        .put('/retencion')
+        .set('Authorization', auth)
+        .send({ diasBasicos: 100, diasSensibles: 20 })
+        .expect(200);
+      const depurable = await repo.save({
+        ...base,
+        telefono: '1234567',
+        updatedAt: new Date(ahora.getTime() - 40 * dia),
+      });
+      const eliminable = await repo.save({
+        ...base,
+        updatedAt: new Date(ahora.getTime() - 130 * dia),
+      });
+
+      await db.query(
+        "CREATE TRIGGER fallar_bitacora_rf22 BEFORE INSERT ON bitacora_retencion FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Falla de auditoría de prueba'",
+      );
+      try {
+        await expect(
+          app!.get(RetencionService).verificar(ahora),
+        ).rejects.toThrow('Falla de auditoría de prueba');
+      } finally {
+        await db.query('DROP TRIGGER fallar_bitacora_rf22');
+      }
+      expect(await repo.findOneByOrFail({ id: depurable.id })).toMatchObject({
+        telefono: '1234567',
+      });
+      expect(await repo.findOneBy({ id: eliminable.id })).not.toBeNull();
+      expect(
+        await db.query('SELECT * FROM retencion_pendiente_verificacion'),
       ).toEqual([]);
     });
 

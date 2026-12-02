@@ -23,6 +23,8 @@ export interface BitacoraRetencion {
   vigente: PlazosRetencion | null;
   basicosPendientes: number | null;
   sensiblesPendientes: number | null;
+  fichasEliminadas: number | null;
+  fichasDepuradas: number | null;
 }
 
 export interface RetencionRepositorio {
