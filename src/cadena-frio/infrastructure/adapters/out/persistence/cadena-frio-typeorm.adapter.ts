@@ -49,6 +49,7 @@ export class CadenaFrioTypeOrmAdapter implements CadenaFrioRepository {
 
       const incidente = {
         ...reporte,
+        temperaturaObservada: reporte.temperaturaObservada ?? null,
         id: randomUUID(),
         reportadoPorId: usuarioId,
         registradoEn: new Date(),
