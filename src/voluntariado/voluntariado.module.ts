@@ -10,11 +10,13 @@ import { ConvocatoriaTypeOrmAdapter } from './infrastructure/adapters/out/persis
 import { DisponibilidadVoluntarioTypeOrmAdapter } from './infrastructure/adapters/out/persistence/disponibilidad-voluntario-typeorm.adapter.js';
 import { AsignacionTareaTypeOrmAdapter } from './infrastructure/adapters/out/persistence/asignacion-tarea-typeorm.adapter.js';
 import { PublicarConvocatoriaUseCase } from './application/use-cases/publicar-convocatoria.use-case.js';
+import { CancelarConvocatoriaUseCase } from './application/use-cases/cancelar-convocatoria.use-case.js';
 import { ConsultarConvocatoriasUseCase } from './application/use-cases/consultar-convocatorias.use-case.js';
 import { RegistrarDisponibilidadUseCase } from './application/use-cases/registrar-disponibilidad.use-case.js';
 import { CancelarDisponibilidadUseCase } from './application/use-cases/cancelar-disponibilidad.use-case.js';
 import { ConsultarDisponibilidadesUseCase } from './application/use-cases/consultar-disponibilidades.use-case.js';
 import { AsignarTareaUseCase } from './application/use-cases/asignar-tarea.use-case.js';
+import { ActualizarAsignacionUseCase } from './application/use-cases/actualizar-asignacion.use-case.js';
 import { ConsultarAsignacionesUseCase } from './application/use-cases/consultar-asignaciones.use-case.js';
 import { MarcarAsistenciaUseCase } from './application/use-cases/marcar-asistencia.use-case.js';
 import { VoluntariadoController } from './voluntariado.controller.js';
@@ -32,11 +34,13 @@ import { UsuariosModule } from '../usuarios/usuarios.module.js';
   controllers: [VoluntariadoController],
   providers: [
     PublicarConvocatoriaUseCase,
+    CancelarConvocatoriaUseCase,
     ConsultarConvocatoriasUseCase,
     RegistrarDisponibilidadUseCase,
     CancelarDisponibilidadUseCase,
     ConsultarDisponibilidadesUseCase,
     AsignarTareaUseCase,
+    ActualizarAsignacionUseCase,
     ConsultarAsignacionesUseCase,
     MarcarAsistenciaUseCase,
     {
@@ -57,11 +61,13 @@ import { UsuariosModule } from '../usuarios/usuarios.module.js';
     DISPONIBILIDAD_VOLUNTARIO_REPOSITORY_PORT,
     ASIGNACION_TAREA_REPOSITORY_PORT,
     PublicarConvocatoriaUseCase,
+    CancelarConvocatoriaUseCase,
     ConsultarConvocatoriasUseCase,
     RegistrarDisponibilidadUseCase,
     CancelarDisponibilidadUseCase,
     ConsultarDisponibilidadesUseCase,
     AsignarTareaUseCase,
+    ActualizarAsignacionUseCase,
     ConsultarAsignacionesUseCase,
     MarcarAsistenciaUseCase,
   ],

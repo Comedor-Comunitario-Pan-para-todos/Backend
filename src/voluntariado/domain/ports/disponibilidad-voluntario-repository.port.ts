@@ -7,6 +7,17 @@ export interface DisponibilidadFilterOptions {
   estado?: EstadoDisponibilidadEnum;
 }
 
+export interface RegistrarDisponibilidadAtomicaInput {
+  convocatoriaId: string;
+  voluntarioUsuarioId: string;
+  observaciones?: string | null;
+}
+
+export interface CancelarDisponibilidadAtomicaInput {
+  disponibilidadId: string;
+  observacionActualizada?: string | null;
+}
+
 export interface DisponibilidadVoluntarioRepositoryPort {
   save(
     data: Partial<DisponibilidadVoluntarioModel>,
@@ -22,6 +33,12 @@ export interface DisponibilidadVoluntarioRepositoryPort {
   update(
     id: string,
     data: Partial<DisponibilidadVoluntarioModel>,
+  ): Promise<DisponibilidadVoluntarioModel>;
+  registrarConCupoAtomico(
+    input: RegistrarDisponibilidadAtomicaInput,
+  ): Promise<DisponibilidadVoluntarioModel>;
+  cancelarConCupoAtomico(
+    input: CancelarDisponibilidadAtomicaInput,
   ): Promise<DisponibilidadVoluntarioModel>;
 }
 

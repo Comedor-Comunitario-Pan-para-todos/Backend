@@ -32,6 +32,12 @@ export class ConvocatoriaTurno {
   })
   franjaHoraria: FranjaHorariaEnum;
 
+  @Column({ type: 'varchar', length: 5, default: '08:00' })
+  horaInicio: string; // Formato HH:mm (24h)
+
+  @Column({ type: 'varchar', length: 5, default: '12:00' })
+  horaFin: string; // Formato HH:mm (24h)
+
   @Column({ type: 'int' })
   cuposTotales: number;
 

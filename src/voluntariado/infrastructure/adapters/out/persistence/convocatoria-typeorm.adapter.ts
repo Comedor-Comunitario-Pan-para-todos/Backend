@@ -1,13 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { ConvocatoriaTurno } from '../../../../entities/convocatoria-turno.entity.js';
+import { DisponibilidadVoluntario } from '../../../../entities/disponibilidad-voluntario.entity.js';
+import { AsignacionTarea } from '../../../../entities/asignacion-tarea.entity.js';
 import {
   ConvocatoriaFilterOptions,
   ConvocatoriaPaginatedResult,
   ConvocatoriaRepositoryPort,
 } from '../../../../domain/ports/convocatoria-repository.port.js';
 import { ConvocatoriaTurnoModel } from '../../../../domain/models/convocatoria-turno.model.js';
+import { EstadoConvocatoriaEnum } from '../../../../enums/estado-convocatoria.enum.js';
+import { EstadoDisponibilidadEnum } from '../../../../enums/estado-disponibilidad.enum.js';
 import { FranjaHorariaEnum } from '../../../../enums/franja-horaria.enum.js';
 
 @Injectable()
@@ -22,6 +26,8 @@ export class ConvocatoriaTypeOrmAdapter implements ConvocatoriaRepositoryPort {
       id: data.id,
       fecha: data.fecha,
       franjaHoraria: data.franjaHoraria,
+      horaInicio: data.horaInicio,
+      horaFin: data.horaFin,
       cuposTotales: data.cuposTotales,
       cuposAsignados: data.cuposAsignados ?? 0,
       estado: data.estado,
@@ -29,7 +35,7 @@ export class ConvocatoriaTypeOrmAdapter implements ConvocatoriaRepositoryPort {
     });
 
     const saved = await this.repo.save(entity);
-    return this.toDomain(saved);
+    return (await this.findById(saved.id)) ?? this.toDomain(saved);
   }
 
   async findById(id: string): Promise<ConvocatoriaTurnoModel | null> {
@@ -89,9 +95,13 @@ export class ConvocatoriaTypeOrmAdapter implements ConvocatoriaRepositoryPort {
       query.andWhere('convocatoria.estado = :estado', {
         estado: options.estado,
       });
+    } else {
+      query.andWhere('convocatoria.estado != :estadoCancelada', {
+        estadoCancelada: EstadoConvocatoriaEnum.CANCELADA,
+      });
     }
 
-    query.orderBy('convocatoria.fecha', 'ASC').addOrderBy('convocatoria.franjaHoraria', 'ASC');
+    query.orderBy('convocatoria.fecha', 'ASC').addOrderBy('convocatoria.horaInicio', 'ASC');
 
     const total = await query.getCount();
     const data = await query
@@ -114,14 +124,58 @@ export class ConvocatoriaTypeOrmAdapter implements ConvocatoriaRepositoryPort {
     id: string,
     data: Partial<ConvocatoriaTurnoModel>,
   ): Promise<ConvocatoriaTurnoModel> {
-    await this.repo.update(id, {
-      cuposAsignados: data.cuposAsignados,
-      estado: data.estado,
-    });
+    const updates: Partial<ConvocatoriaTurno> = {};
+    if (data.horaInicio !== undefined) updates.horaInicio = data.horaInicio;
+    if (data.horaFin !== undefined) updates.horaFin = data.horaFin;
+    if (data.cuposTotales !== undefined) updates.cuposTotales = data.cuposTotales;
+    if (data.cuposAsignados !== undefined) updates.cuposAsignados = data.cuposAsignados;
+    if (data.estado !== undefined) updates.estado = data.estado;
+    if (data.creadoPorUsuarioId !== undefined) updates.creadoPorUsuarioId = data.creadoPorUsuarioId;
+
+    await this.repo.update(id, updates);
 
     const updated = await this.findById(id);
     if (!updated) {
       throw new Error(`Convocatoria ${id} no encontrada tras actualización`);
+    }
+    return updated;
+  }
+
+  async cancelarAtomico(id: string): Promise<ConvocatoriaTurnoModel> {
+    await this.repo.manager.transaction(async (manager) => {
+      const conv = await manager.findOne(ConvocatoriaTurno, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!conv) {
+        throw new NotFoundException('La convocatoria seleccionada no existe');
+      }
+      if (conv.estado === EstadoConvocatoriaEnum.CANCELADA) {
+        throw new BadRequestException('La convocatoria ya se encuentra cancelada');
+      }
+
+      const disponibilidades = await manager.find(DisponibilidadVoluntario, {
+        where: { convocatoriaId: id },
+      });
+
+      const dispIds = disponibilidades.map((d) => d.id);
+      if (dispIds.length > 0) {
+        await manager.delete(AsignacionTarea, { disponibilidadId: In(dispIds) });
+        await manager.update(
+          DisponibilidadVoluntario,
+          { convocatoriaId: id },
+          { estado: EstadoDisponibilidadEnum.CANCELADO },
+        );
+      }
+
+      conv.estado = EstadoConvocatoriaEnum.CANCELADA;
+      conv.cuposAsignados = 0;
+      await manager.save(ConvocatoriaTurno, conv);
+    });
+
+    const updated = await this.findById(id);
+    if (!updated) {
+      throw new NotFoundException('La convocatoria seleccionada no existe');
     }
     return updated;
   }
@@ -131,6 +185,8 @@ export class ConvocatoriaTypeOrmAdapter implements ConvocatoriaRepositoryPort {
     model.id = entity.id;
     model.fecha = entity.fecha;
     model.franjaHoraria = entity.franjaHoraria;
+    model.horaInicio = entity.horaInicio;
+    model.horaFin = entity.horaFin;
     model.cuposTotales = entity.cuposTotales;
     model.cuposAsignados = entity.cuposAsignados;
     model.estado = entity.estado;
@@ -142,7 +198,6 @@ export class ConvocatoriaTypeOrmAdapter implements ConvocatoriaRepositoryPort {
       model.creadoPorUsuario = {
         id: entity.creadoPorUsuario.id,
         nombreCompleto: entity.creadoPorUsuario.nombreCompleto,
-        email: entity.creadoPorUsuario.email,
       };
     }
 

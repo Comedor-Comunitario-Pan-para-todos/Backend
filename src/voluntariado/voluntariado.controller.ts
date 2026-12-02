@@ -28,11 +28,13 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { RolEnum } from '../usuarios/enums/rol.enum.js';
 import { PublicarConvocatoriaUseCase } from './application/use-cases/publicar-convocatoria.use-case.js';
+import { CancelarConvocatoriaUseCase } from './application/use-cases/cancelar-convocatoria.use-case.js';
 import { ConsultarConvocatoriasUseCase } from './application/use-cases/consultar-convocatorias.use-case.js';
 import { RegistrarDisponibilidadUseCase } from './application/use-cases/registrar-disponibilidad.use-case.js';
 import { CancelarDisponibilidadUseCase } from './application/use-cases/cancelar-disponibilidad.use-case.js';
 import { ConsultarDisponibilidadesUseCase } from './application/use-cases/consultar-disponibilidades.use-case.js';
 import { AsignarTareaUseCase } from './application/use-cases/asignar-tarea.use-case.js';
+import { ActualizarAsignacionUseCase } from './application/use-cases/actualizar-asignacion.use-case.js';
 import { ConsultarAsignacionesUseCase } from './application/use-cases/consultar-asignaciones.use-case.js';
 import { MarcarAsistenciaUseCase } from './application/use-cases/marcar-asistencia.use-case.js';
 import { PublicarConvocatoriaDto } from './dto/publicar-convocatoria.dto.js';
@@ -45,6 +47,7 @@ import {
 } from './dto/convocatoria-response.dto.js';
 import { DisponibilidadResponseDto } from './dto/disponibilidad-response.dto.js';
 import { AsignarTareaDto } from './dto/asignar-tarea.dto.js';
+import { ActualizarAsignacionDto } from './dto/actualizar-asignacion.dto.js';
 import { MarcarAsistenciaDto } from './dto/marcar-asistencia.dto.js';
 import { QueryAsignacionesDto } from './dto/query-asignaciones.dto.js';
 import { AsignacionResponseDto } from './dto/asignacion-response.dto.js';
@@ -58,11 +61,13 @@ import { AsignacionResponseDto } from './dto/asignacion-response.dto.js';
 export class VoluntariadoController {
   constructor(
     private readonly publicarConvocatoriaUseCase: PublicarConvocatoriaUseCase,
+    private readonly cancelarConvocatoriaUseCase: CancelarConvocatoriaUseCase,
     private readonly consultarConvocatoriasUseCase: ConsultarConvocatoriasUseCase,
     private readonly registrarDisponibilidadUseCase: RegistrarDisponibilidadUseCase,
     private readonly cancelarDisponibilidadUseCase: CancelarDisponibilidadUseCase,
     private readonly consultarDisponibilidadesUseCase: ConsultarDisponibilidadesUseCase,
     private readonly asignarTareaUseCase: AsignarTareaUseCase,
+    private readonly actualizarAsignacionUseCase: ActualizarAsignacionUseCase,
     private readonly consultarAsignacionesUseCase: ConsultarAsignacionesUseCase,
     private readonly marcarAsistenciaUseCase: MarcarAsistenciaUseCase,
   ) {}
@@ -73,14 +78,14 @@ export class VoluntariadoController {
   @ApiOperation({
     summary: 'Publicar una nueva convocatoria de turnos de voluntariado (RF-13, HU-14)',
     description:
-      'Permite a la Coordinadora abrir cupos de voluntariado por fecha y franja horaria. Aplica restricción única por fecha y franja.',
+      'Permite a la Coordinadora abrir cupos de voluntariado por fecha, horario y franja horaria. Rechaza fechas pasadas y aplica restricción única por fecha y franja.',
   })
   @ApiCreatedResponse({
     description: 'Convocatoria publicada exitosamente',
     type: ConvocatoriaResponseDto,
   })
   @ApiConflictResponse({
-    description: 'Ya existe una convocatoria para la fecha y franja horaria indicadas',
+    description: 'Ya existe una convocatoria activa para la fecha y franja horaria indicadas',
   })
   async publicarConvocatoria(
     @Body() dto: PublicarConvocatoriaDto,
@@ -90,6 +95,8 @@ export class VoluntariadoController {
     return await this.publicarConvocatoriaUseCase.execute({
       fecha: dto.fecha,
       franjaHoraria: dto.franjaHoraria,
+      horaInicio: dto.horaInicio,
+      horaFin: dto.horaFin,
       cuposTotales: dto.cuposTotales,
       creadoPorUsuarioId: usuarioId,
     });
@@ -126,6 +133,24 @@ export class VoluntariadoController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ConvocatoriaResponseDto> {
     return await this.consultarConvocatoriasUseCase.findById(id);
+  }
+
+  @Patch('convocatorias/:id/cancelar')
+  @Roles(RolEnum.COORDINADORA)
+  @ApiOperation({
+    summary: 'Cancelar una convocatoria publicada y liberar la fecha y franja horaria (RF-13, #52)',
+    description:
+      'Permite a la Coordinadora cancelar una convocatoria, cancelando sus postulaciones asociadas y liberando la franja para publicar nuevamente.',
+  })
+  @ApiOkResponse({
+    description: 'Convocatoria cancelada exitosamente',
+    type: ConvocatoriaResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Convocatoria no encontrada' })
+  async cancelarConvocatoria(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ConvocatoriaResponseDto> {
+    return await this.cancelarConvocatoriaUseCase.execute(id);
   }
 
   @Post('disponibilidad')
@@ -220,7 +245,7 @@ export class VoluntariadoController {
     type: AsignacionResponseDto,
   })
   @ApiConflictResponse({
-    description: 'El voluntario ya cuenta con una estación asignada para esta disponibilidad',
+    description: 'El voluntario ya cuenta con una estación asignada o su postulación fue cancelada',
   })
   async asignarTarea(
     @Body() dto: AsignarTareaDto,
@@ -229,6 +254,33 @@ export class VoluntariadoController {
     const coordinadoraUsuarioId = req.user?.id;
     return await this.asignarTareaUseCase.execute({
       disponibilidadId: dto.disponibilidadId,
+      estacionTrabajo: dto.estacionTrabajo,
+      notasDesempeno: dto.notasDesempeno,
+      coordinadoraUsuarioId,
+    });
+  }
+
+  @Patch('asignaciones/:id')
+  @Roles(RolEnum.COORDINADORA)
+  @ApiOperation({
+    summary: 'Cambiar la estación de trabajo de una asignación existente (RF-14, #54)',
+    description:
+      'Permite a la Coordinadora reasignar el puesto de trabajo (Reja, Cocina, Servido o Lavado) a un voluntario ya asignado.',
+  })
+  @ApiOkResponse({
+    description: 'Puesto actualizado exitosamente',
+    type: AsignacionResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Asignación no encontrada' })
+  @ApiConflictResponse({ description: 'La postulación del voluntario fue cancelada' })
+  async actualizarAsignacion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarAsignacionDto,
+    @Req() req: any,
+  ): Promise<AsignacionResponseDto> {
+    const coordinadoraUsuarioId = req.user?.id;
+    return await this.actualizarAsignacionUseCase.execute({
+      asignacionId: id,
       estacionTrabajo: dto.estacionTrabajo,
       notasDesempeno: dto.notasDesempeno,
       coordinadoraUsuarioId,
