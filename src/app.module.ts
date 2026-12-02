@@ -30,6 +30,7 @@ import { DisponibilidadVoluntario } from './voluntariado/entities/disponibilidad
 import { AsignacionTarea } from './voluntariado/entities/asignacion-tarea.entity.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/persistence/lote-inventario.entity.js';
+import { MovimientoConsumoEntity } from './inventario/infrastructure/adapters/out/persistence/movimiento-consumo.entity.js';
 import { AlertasCaducidadModule } from './alertas-caducidad/alertas-caducidad.module.js';
 import { NotificacionCaducidadEntity } from './alertas-caducidad/infrastructure/adapters/out/persistence/notificacion-caducidad.entity.js';
 import { CrearNotificacionesCaducidad1795900000000 } from './alertas-caducidad/infrastructure/migrations/1795900000000-crear-notificaciones-caducidad.js';
@@ -57,8 +58,10 @@ import { logExportacionSchema } from './exportaciones/infrastructure/log-exporta
 import { CrearLogExportaciones1795713600000 } from './exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
 import { ReportesModule } from './reportes/reportes.module.js';
 import { AsistenciaDiariaView } from './reportes/infrastructure/asistencia-diaria.view.js';
+import { ReporteTrazabilidadView } from './reportes/infrastructure/reporte-trazabilidad.view.js';
 import { consultaReporteSchema } from './reportes/infrastructure/consulta-reporte.schema.js';
 import { CrearConsultasReportes1795800000000 } from './reportes/infrastructure/migrations/1795800000000-crear-consultas-reportes.js';
+import { CrearTrazabilidadDonaciones1796000000000 } from './reportes/infrastructure/migrations/1796000000000-crear-trazabilidad-donaciones.js';
 import { RetencionModule } from './retencion/retencion.module.js';
 import {
   politicaRetencionSchema,
@@ -99,6 +102,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           DisponibilidadVoluntario,
           AsignacionTarea,
           LoteInventarioEntity,
+          MovimientoConsumoEntity,
           NotificacionCaducidadEntity,
           OfertaDonacionEntity,
           DonacionEntity,
@@ -111,6 +115,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           autorizacionTutorSchema,
           logExportacionSchema,
           AsistenciaDiariaView,
+          ReporteTrazabilidadView,
           consultaReporteSchema,
           politicaRetencionSchema,
           bitacoraRetencionSchema,
@@ -126,6 +131,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearNotificacionesCaducidad1795900000000,
           CrearDonaciones1795950000000,
           CrearRecibosDonacion1795980000000,
+          CrearTrazabilidadDonaciones1796000000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL

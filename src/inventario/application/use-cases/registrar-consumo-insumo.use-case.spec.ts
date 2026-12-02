@@ -38,15 +38,23 @@ describe('RegistrarConsumoInsumoUseCase', () => {
       search: vi.fn(),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn(),
       findLotesActivosParaEvaluacionCaducidad: vi.fn(),
+      registrarMovimientoConsumo: vi.fn().mockResolvedValue(undefined),
     };
     useCase = new RegistrarConsumoInsumoUseCase(mockRepo);
   });
 
   it('debe descontar la cantidad consumida y guardar', async () => {
-    const res = await useCase.execute('lote-uuid-1', { cantidad: 5, motivo: 'Cocina del día' });
+    const res = await useCase.execute('lote-uuid-1', { cantidad: 5, motivo: 'Cocina del día' }, 'vol-1');
     expect(res.cantidadActual).toBe(15);
     expect(res.estado).toBe(EstadoLoteEnum.DISPONIBLE);
     expect(mockRepo.save).toHaveBeenCalledTimes(1);
+    expect(mockRepo.registrarMovimientoConsumo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        loteId: 'lote-uuid-1',
+        cantidad: 5,
+        registradoPorId: 'vol-1',
+      }),
+    );
   });
 
   it('debe marcar el estado como AGOTADO si el saldo llega a 0', async () => {

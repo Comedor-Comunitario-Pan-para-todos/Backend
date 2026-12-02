@@ -80,6 +80,7 @@ describe('OfertasDonacionUseCase (RF-11)', () => {
       }),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn(),
       findLotesActivosParaEvaluacionCaducidad: vi.fn(),
+      registrarMovimientoConsumo: vi.fn(),
     };
 
     useCase = new OfertasDonacionUseCase(mockDonacionRepo, mockInventarioRepo);

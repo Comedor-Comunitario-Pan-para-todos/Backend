@@ -22,6 +22,7 @@ describe('RegistrarLoteInventarioUseCase (RF-08)', () => {
       search: vi.fn(),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn(),
       findLotesActivosParaEvaluacionCaducidad: vi.fn(),
+      registrarMovimientoConsumo: vi.fn(),
     };
     useCase = new RegistrarLoteInventarioUseCase(mockRepo);
   });

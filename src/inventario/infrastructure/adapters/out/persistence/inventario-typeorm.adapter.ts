@@ -9,15 +9,19 @@ import {
 import type {
   FiltrosConsultaInventario,
   InventarioRepositoryPort,
+  MovimientoConsumoProps,
   ResultadoPaginadoInventario,
 } from '../../../../domain/ports/inventario-repository.port.js';
 import { LoteInventarioEntity } from './lote-inventario.entity.js';
+import { MovimientoConsumoEntity } from './movimiento-consumo.entity.js';
 
 @Injectable()
 export class InventarioTypeOrmAdapter implements InventarioRepositoryPort {
   constructor(
     @InjectRepository(LoteInventarioEntity)
     private readonly repo: Repository<LoteInventarioEntity>,
+    @InjectRepository(MovimientoConsumoEntity)
+    private readonly movimientoRepo: Repository<MovimientoConsumoEntity>,
   ) {}
 
   async save(lote: LoteInventarioModel): Promise<LoteInventarioModel> {
@@ -149,6 +153,21 @@ export class InventarioTypeOrmAdapter implements InventarioRepositoryPort {
       .getMany();
 
     return entities.map((e) => this.toDomain(e));
+  }
+
+  async registrarMovimientoConsumo(movimiento: MovimientoConsumoProps): Promise<void> {
+    const entity = this.movimientoRepo.create({
+      id: movimiento.id,
+      loteId: movimiento.loteId,
+      nombreInsumo: movimiento.nombreInsumo,
+      categoria: movimiento.categoria,
+      cantidad: movimiento.cantidad,
+      unidadMedida: movimiento.unidadMedida,
+      motivo: movimiento.motivo ?? null,
+      registradoPorId: movimiento.registradoPorId ?? null,
+      fechaConsumo: movimiento.fechaConsumo,
+    });
+    await this.movimientoRepo.save(entity);
   }
 
   private toDomain(e: LoteInventarioEntity): LoteInventarioModel {

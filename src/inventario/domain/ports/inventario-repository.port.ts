@@ -1,6 +1,21 @@
-import type { LoteInventarioModel } from '../models/lote-inventario.model.js';
+import type {
+  LoteInventarioModel,
+  UnidadMedidaInsumoEnum,
+} from '../models/lote-inventario.model.js';
 
 export const INVENTARIO_REPOSITORY_PORT = Symbol('INVENTARIO_REPOSITORY_PORT');
+
+export interface MovimientoConsumoProps {
+  id: string;
+  loteId: string;
+  nombreInsumo: string;
+  categoria: string;
+  cantidad: number;
+  unidadMedida: UnidadMedidaInsumoEnum;
+  motivo?: string | null;
+  registradoPorId?: string | null;
+  fechaConsumo: Date;
+}
 
 export interface FiltrosConsultaInventario {
   nombreInsumo?: string;
@@ -27,4 +42,5 @@ export interface InventarioRepositoryPort {
   search(filtros: FiltrosConsultaInventario): Promise<ResultadoPaginadoInventario<LoteInventarioModel>>;
   findDisponiblesPorInsumoOrdenadoPorVencimiento(nombreInsumo: string): Promise<LoteInventarioModel[]>;
   findLotesActivosParaEvaluacionCaducidad(): Promise<LoteInventarioModel[]>;
+  registrarMovimientoConsumo(movimiento: MovimientoConsumoProps): Promise<void>;
 }

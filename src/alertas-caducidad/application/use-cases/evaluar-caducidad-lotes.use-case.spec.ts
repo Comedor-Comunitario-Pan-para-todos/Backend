@@ -25,6 +25,7 @@ describe('EvaluarCaducidadLotesUseCase (RF-09)', () => {
       search: vi.fn(),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn(),
       findLotesActivosParaEvaluacionCaducidad: vi.fn().mockResolvedValue([]),
+      registrarMovimientoConsumo: vi.fn(),
     };
 
     mockNotificacionRepo = {
