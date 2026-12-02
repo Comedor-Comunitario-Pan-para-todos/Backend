@@ -15,6 +15,7 @@ describe('BeneficiariosController (RF-01, RF-02)', () => {
     findAll: vi.fn(),
     validarDocumento: vi.fn(),
     findOne: vi.fn(),
+    listarBarrios: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   };
@@ -92,5 +93,47 @@ describe('BeneficiariosController (RF-01, RF-02)', () => {
     const reqCoord = { user: { rol: { nombre: RolEnum.COORDINADORA } } };
     const resCoord = await controller.findOne('uuid-1', reqCoord);
     expect(resCoord.clasificacionSocioeconomica).toBe('B2');
+  });
+
+  it('debe listar los barrios únicos en orden alfabético (RF-24)', async () => {
+    mockService.listarBarrios.mockResolvedValue(['Centro', 'El Jardín']);
+
+    const resultado = await controller.listarBarrios();
+
+    expect(mockService.listarBarrios).toHaveBeenCalledTimes(1);
+    expect(resultado).toEqual(['Centro', 'El Jardín']);
+  });
+
+  it('debe actualizar un beneficiario normalizando nivel y clasificación y pasando el usuario', async () => {
+    const reqVol = { user: { id: 'vol-1', rol: { nombre: RolEnum.VOLUNTARIO } } };
+    mockService.update.mockResolvedValue({
+      id: 'uuid-1',
+      nivelRegistro: NivelRegistroEnum.EXTENDIDO,
+      nombres: 'Sofía',
+      apellidos: 'López',
+      barrio: null,
+      clasificacionSocioeconomica: 'RUI',
+    });
+
+    const resultado = await controller.update(
+      'uuid-1',
+      {
+        barrio: null,
+        nivel: NivelRegistroEnum.EXTENDIDO,
+        clasificacion: { sistema: 'RUI' },
+      } as any,
+      reqVol,
+    );
+
+    expect(mockService.update).toHaveBeenCalledWith(
+      'uuid-1',
+      expect.objectContaining({
+        barrio: null,
+        nivelRegistro: NivelRegistroEnum.EXTENDIDO,
+        clasificacionSocioeconomica: 'RUI',
+      }),
+      reqVol.user,
+    );
+    expect(resultado.barrio).toBeNull();
   });
 });

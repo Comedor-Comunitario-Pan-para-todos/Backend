@@ -1,5 +1,11 @@
 import { MetodoConsentimiento } from '../consentimientos/domain/consentimiento.js';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { RolEnum } from '../usuarios/enums/rol.enum.js';
 import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BeneficiariosService } from './beneficiarios.service.js';
@@ -351,5 +357,175 @@ describe('BeneficiariosService (RF-01 y RF-02)', () => {
       expect(mockRepository.softRemove).toHaveBeenCalledWith(mock);
       expect(res.mensaje).toContain('ha sido desactivado correctamente');
     });
+  });
+});
+
+describe('BeneficiariosService (RF-24 catálogo de barrios y edición parcial)', () => {
+  const mockQueryBuilder = {
+    where: vi.fn().mockReturnThis(),
+    andWhere: vi.fn().mockReturnThis(),
+    getOne: vi.fn(),
+  };
+
+  const mockBeneficiarioRepo: Record<string, unknown> = {
+    create: vi.fn((d) => ({ ...d })),
+    save: vi.fn(async (d) => ({ id: 'uuid-nuevo', ...d })),
+    findOne: vi.fn(),
+    createQueryBuilder: vi.fn(() => mockQueryBuilder),
+  };
+
+  const mockManager = {
+    getRepository: () => mockBeneficiarioRepo,
+    insert: vi.fn(),
+  };
+  mockBeneficiarioRepo.manager = {
+    transaction: (work: (transaction: typeof mockManager) => unknown) => work(mockManager),
+  };
+
+  const mockBarrioQueryBuilder = {
+    select: vi.fn().mockReturnThis(),
+    orderBy: vi.fn().mockReturnThis(),
+    getRawMany: vi.fn(),
+  };
+
+  const mockBarrioRepo = {
+    findOne: vi.fn(),
+    create: vi.fn((d) => ({ ...d })),
+    save: vi.fn(async (d) => ({ id: 'barrio-uuid-nuevo', ...d })),
+    createQueryBuilder: vi.fn(() => mockBarrioQueryBuilder),
+  };
+
+  let service: BeneficiariosService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    service = new BeneficiariosService(
+      mockBeneficiarioRepo as any,
+      mockBarrioRepo as any,
+    );
+  });
+
+  it('debe listar barrios únicos ordenados alfabéticamente desde el catálogo', async () => {
+    mockBarrioQueryBuilder.getRawMany.mockResolvedValue([
+      { nombre: 'San Nicolás' },
+      { nombre: 'Centro' },
+      { nombre: 'centro' },
+      { nombre: 'El Jardín' },
+    ]);
+
+    const barrios = await service.listarBarrios();
+
+    expect(barrios).toEqual(['Centro', 'El Jardín', 'San Nicolás']);
+  });
+
+  it('debe reutilizar el nombre canónico del catálogo al crear con distinta capitalización o sin tildes', async () => {
+    mockQueryBuilder.getOne.mockResolvedValue(null);
+    mockBarrioRepo.findOne.mockResolvedValue({
+      id: 'barrio-uuid-1',
+      nombre: 'El Jardín',
+      clave: 'el jardin',
+    });
+
+    await service.create(
+      {
+        nivelRegistro: NivelRegistroEnum.BASICO,
+        nombres: 'Laura',
+        apellidos: 'Mejía',
+        fechaNacimiento: '1992-08-12',
+        barrio: '  el   jardin ',
+        autorizaTratamientoDatos: true,
+        consentimiento,
+      },
+      'operador-1',
+    );
+
+    expect(mockBarrioRepo.findOne).toHaveBeenCalledWith({
+      where: { clave: 'el jardin' },
+    });
+    expect(mockBeneficiarioRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        barrio: 'El Jardín',
+        barrioId: 'barrio-uuid-1',
+      }),
+    );
+  });
+
+  it('debe limpiar barrio y barrioId cuando se envía null en PATCH', async () => {
+    mockBeneficiarioRepo.findOne.mockResolvedValue(
+      crearBeneficiarioMock({ barrio: 'El Jardín', barrioId: 'barrio-uuid-1' }),
+    );
+
+    const res = await service.update(
+      'uuid-1',
+      { barrio: null },
+      { id: 'vol-1', rol: { nombre: RolEnum.VOLUNTARIO } },
+    );
+
+    expect(res.barrio).toBeNull();
+    expect(res.barrioId).toBeNull();
+  });
+
+  it('debe rechazar con ForbiddenException si VOLUNTARIO intenta editar campos sensibles sin completar ficha', async () => {
+    mockBeneficiarioRepo.findOne.mockResolvedValue(
+      crearBeneficiarioMock({ nivelRegistro: NivelRegistroEnum.EXTENDIDO }),
+    );
+
+    await expect(
+      service.update(
+        'uuid-1',
+        { telefono: '3112223344' },
+        { id: 'vol-1', rol: { nombre: RolEnum.VOLUNTARIO } },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('debe rechazar con BadRequestException si se envían campos extendidos en ficha BASICO sin nivel EXTENDIDO', async () => {
+    mockBeneficiarioRepo.findOne.mockResolvedValue(
+      crearBeneficiarioMock({
+        nivelRegistro: NivelRegistroEnum.BASICO,
+        tipoDocumento: null,
+        numeroDocumento: null,
+        telefono: null,
+        clasificacionSocioeconomica: null,
+      }),
+    );
+
+    await expect(
+      service.update(
+        'uuid-1',
+        { telefono: '3112223344' },
+        { id: 'coord-1', rol: { nombre: RolEnum.COORDINADORA } },
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('debe permitir completar una ficha BASICO a EXTENDIDO enviando nivel EXTENDIDO', async () => {
+    mockBeneficiarioRepo.findOne.mockResolvedValue(
+      crearBeneficiarioMock({
+        nivelRegistro: NivelRegistroEnum.BASICO,
+        tipoDocumento: null,
+        numeroDocumento: null,
+        telefono: null,
+        clasificacionSocioeconomica: null,
+      }),
+    );
+    mockQueryBuilder.getOne.mockResolvedValue(null);
+
+    const res = await service.update(
+      'uuid-1',
+      {
+        nivel: NivelRegistroEnum.EXTENDIDO,
+        tipoDocumento: 'CC',
+        numeroDocumento: '1088999888',
+        telefono: '3112223344',
+        clasificacionSocioeconomica: 'B1',
+      },
+      { id: 'vol-1', rol: { nombre: RolEnum.VOLUNTARIO } },
+    );
+
+    expect(res.nivelRegistro).toBe(NivelRegistroEnum.EXTENDIDO);
+    expect(res.tipoDocumento).toBe('CC');
+    expect(res.numeroDocumento).toBe('1088999888');
+    expect(res.clasificacionSocioeconomica).toBe('B1');
   });
 });

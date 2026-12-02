@@ -6,12 +6,13 @@ import { BeneficiariosController } from './beneficiarios.controller.js';
 import { BeneficiariosService } from './beneficiarios.service.js';
 import { BENEFICIARIO_REPOSITORY_PORT } from './domain/ports/beneficiario-repository.port.js';
 import { Beneficiario } from './entities/beneficiario.entity.js';
+import { Barrio } from './entities/barrio.entity.js';
 import { BeneficiarioTypeOrmAdapter } from './infrastructure/adapters/out/persistence/beneficiario-typeorm.adapter.js';
 
 import { ConsentimientosModule } from '../consentimientos/consentimientos.module.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Beneficiario]), ConsentimientosModule],
+  imports: [TypeOrmModule.forFeature([Beneficiario, Barrio]), ConsentimientosModule],
   controllers: [BeneficiariosController],
   providers: [
     BeneficiariosService,

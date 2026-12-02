@@ -1,18 +1,26 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { Beneficiario } from './entities/beneficiario.entity.js';
+import { Barrio } from './entities/barrio.entity.js';
 import { CreateBeneficiarioDto } from './dto/create-beneficiario.dto.js';
 import { UpdateBeneficiarioDto } from './dto/update-beneficiario.dto.js';
 import { QueryBeneficiariosDto } from './dto/query-beneficiarios.dto.js';
 import { NivelRegistroEnum } from './enums/nivel-registro.enum.js';
 import { BeneficiarioModel } from './domain/models/beneficiario.model.js';
+import {
+  normalizarClaveBarrio,
+  normalizarNombreBarrio,
+} from './domain/barrio.util.js';
+import { RolEnum } from '../usuarios/enums/rol.enum.js';
 
 import { prepararConsentimiento } from '../consentimientos/application/consentimientos.service.js';
 import { consentimientoBeneficiarioSchema } from '../consentimientos/infrastructure/consentimiento.schema.js';
@@ -24,6 +32,9 @@ export class BeneficiariosService {
   constructor(
     @InjectRepository(Beneficiario)
     private readonly beneficiarioRepository: Repository<Beneficiario>,
+    @Optional()
+    @InjectRepository(Barrio)
+    private readonly barrioRepository?: Repository<Barrio>,
   ) {}
 
   // 1. Crear beneficiario validando nivel de sensibilidad y duplicados (RF-01, RF-02, RNF-15)
@@ -47,12 +58,14 @@ export class BeneficiariosService {
     }
 
     // Minimización de datos para el nivel básico (RF-02 / HU-13 Criterio 4 - Ley 1581)
+    const barrioResuelto = await this.resolverBarrio(dto.barrio);
     const datosPersistir: Partial<Beneficiario> = {
       nivelRegistro,
       nombres: dto.nombres.trim(),
       apellidos: dto.apellidos.trim(),
       fechaNacimiento: dto.fechaNacimiento,
-      barrio: dto.barrio?.trim() || undefined,
+      barrio: barrioResuelto?.barrio ?? undefined,
+      ...(barrioResuelto?.barrioId ? { barrioId: barrioResuelto.barrioId } : {}),
       autorizaTratamientoDatos: dto.autorizaTratamientoDatos,
       esMenorEdad: BeneficiarioModel.calcularEsMenorEdad(dto.fechaNacimiento),
     };
@@ -73,7 +86,7 @@ export class BeneficiariosService {
           datosPersistir.nombres!,
           datosPersistir.apellidos!,
           datosPersistir.fechaNacimiento!,
-          datosPersistir.barrio,
+          datosPersistir.barrio ?? undefined,
         );
       }
 
@@ -165,22 +178,211 @@ export class BeneficiariosService {
   }
 
   // 5. Actualizar datos de un beneficiario
-  async update(id: string, dto: UpdateBeneficiarioDto): Promise<Beneficiario> {
+  async listarBarrios(): Promise<string[]> {
+    const canonicos = new Map<string, string>();
+
+    if (this.barrioRepository) {
+      const filasCatalogo = await this.barrioRepository
+        .createQueryBuilder('barrio')
+        .select('barrio.nombre', 'nombre')
+        .orderBy('barrio.nombre', 'ASC')
+        .getRawMany<{ nombre: string | null }>();
+
+      for (const fila of filasCatalogo) {
+        if (!fila.nombre) continue;
+        const limpio = normalizarNombreBarrio(fila.nombre);
+        const clave = normalizarClaveBarrio(limpio);
+        if (clave && !canonicos.has(clave)) {
+          canonicos.set(clave, limpio);
+        }
+      }
+    } else {
+      const filasBeneficiarios = await this.beneficiarioRepository
+        .createQueryBuilder('beneficiario')
+        .select('DISTINCT beneficiario.barrio', 'barrio')
+        .where('beneficiario.barrio IS NOT NULL')
+        .andWhere("TRIM(beneficiario.barrio) <> ''")
+        .orderBy('beneficiario.barrio', 'ASC')
+        .getRawMany<{ barrio: string | null }>();
+
+      for (const fila of filasBeneficiarios) {
+        if (!fila.barrio) continue;
+        const limpio = normalizarNombreBarrio(fila.barrio);
+        const clave = normalizarClaveBarrio(limpio);
+        if (clave && !canonicos.has(clave)) {
+          canonicos.set(clave, limpio);
+        }
+      }
+    }
+
+    return Array.from(canonicos.values()).sort((a, b) =>
+      a.localeCompare(b, 'es', { sensitivity: 'base' }),
+    );
+  }
+
+  async update(
+    id: string,
+    dto: UpdateBeneficiarioDto & {
+      tipoDocumento?: string | null;
+      numeroDocumento?: string | null;
+      telefono?: string | null;
+      clasificacionSocioeconomica?: string | null;
+      clasificacion?: CreateBeneficiarioDto['clasificacion'] | null;
+    },
+    usuario?: { id?: string; rol?: { nombre: RolEnum } },
+  ): Promise<Beneficiario> {
     const beneficiario = await this.findOne(id);
 
+    const nivelSolicitado = dto.nivelRegistro ?? dto.nivel;
+    if (
+      nivelSolicitado === NivelRegistroEnum.BASICO &&
+      beneficiario.nivelRegistro === NivelRegistroEnum.EXTENDIDO
+    ) {
+      throw new BadRequestException(
+        'No se puede cambiar una ficha extendida a nivel básico',
+      );
+    }
+
+    const clasificacionSolicitada =
+      dto.clasificacionSocioeconomica !== undefined
+        ? dto.clasificacionSocioeconomica
+        : dto.clasificacion === null
+          ? null
+          : dto.clasificacion
+            ? dto.clasificacion.sistema === 'RUI'
+              ? 'RUI'
+              : (dto.clasificacion.grupo ?? null)
+            : undefined;
+
+    const estaCompletandoAExtendido =
+      nivelSolicitado === NivelRegistroEnum.EXTENDIDO &&
+      beneficiario.nivelRegistro === NivelRegistroEnum.BASICO;
+
+    const envioCamposExtendidos =
+      dto.tipoDocumento !== undefined ||
+      dto.numeroDocumento !== undefined ||
+      dto.telefono !== undefined ||
+      clasificacionSolicitada !== undefined;
+
+    if (envioCamposExtendidos && !estaCompletandoAExtendido) {
+      if (usuario?.rol?.nombre && usuario.rol.nombre !== RolEnum.COORDINADORA) {
+        throw new ForbiddenException(
+          'Solo la coordinadora puede modificar documento, teléfono o clasificación socioeconómica',
+        );
+      }
+      if (beneficiario.nivelRegistro === NivelRegistroEnum.BASICO) {
+        throw new BadRequestException(
+          'No se pueden actualizar campos extendidos en una ficha básica sin completarla a EXTENDIDO',
+        );
+      }
+    }
+
+    const tipoDocResultante =
+      dto.tipoDocumento !== undefined
+        ? dto.tipoDocumento || null
+        : beneficiario.tipoDocumento;
+    const numDocResultante =
+      dto.numeroDocumento !== undefined
+        ? dto.numeroDocumento || null
+        : beneficiario.numeroDocumento;
+
+    if (Boolean(tipoDocResultante) !== Boolean(numDocResultante)) {
+      throw new BadRequestException(
+        'Si proporciona documento, debe incluir tanto el tipo como el número de documento',
+      );
+    }
+
     // Si cambió el número de documento, validar que no esté ocupado por otro
-    if (dto.numeroDocumento && dto.numeroDocumento !== beneficiario.numeroDocumento) {
-      await this.assertDocumentoDisponible(dto.numeroDocumento, id);
+    if (numDocResultante && numDocResultante !== beneficiario.numeroDocumento) {
+      await this.assertDocumentoDisponible(numDocResultante, id);
     }
 
     // Si se actualiza fecha de nacimiento, recalcular esMenorEdad
     if (dto.fechaNacimiento) {
-      beneficiario.esMenorEdad = BeneficiarioModel.calcularEsMenorEdad(dto.fechaNacimiento);
+      beneficiario.esMenorEdad = BeneficiarioModel.calcularEsMenorEdad(
+        dto.fechaNacimiento,
+      );
     }
 
-    Object.assign(beneficiario, dto);
+    if (dto.barrio !== undefined) {
+      const barrioResuelto = await this.resolverBarrio(dto.barrio);
+      beneficiario.barrio = barrioResuelto?.barrio ?? null;
+      beneficiario.barrioId = barrioResuelto?.barrioId ?? null;
+    }
+
+    if (nivelSolicitado !== undefined) {
+      beneficiario.nivelRegistro = nivelSolicitado;
+    }
+    if (dto.nombres !== undefined) {
+      beneficiario.nombres = dto.nombres.trim();
+    }
+    if (dto.apellidos !== undefined) {
+      beneficiario.apellidos = dto.apellidos.trim();
+    }
+    if (dto.fechaNacimiento !== undefined) {
+      beneficiario.fechaNacimiento = dto.fechaNacimiento;
+    }
+    if (dto.tipoDocumento !== undefined) {
+      beneficiario.tipoDocumento = dto.tipoDocumento || null;
+    }
+    if (dto.numeroDocumento !== undefined) {
+      beneficiario.numeroDocumento = dto.numeroDocumento || null;
+    }
+    if (dto.telefono !== undefined) {
+      beneficiario.telefono = dto.telefono || null;
+    }
+    if (clasificacionSolicitada !== undefined) {
+      beneficiario.clasificacionSocioeconomica =
+        clasificacionSolicitada || null;
+    }
 
     return await this.saveBeneficiario(beneficiario);
+  }
+
+  private async resolverBarrio(
+    nombre?: string | null,
+  ): Promise<{ barrio: string | null; barrioId: string | null } | undefined> {
+    if (nombre === undefined) return undefined;
+    if (nombre === null) return { barrio: null, barrioId: null };
+
+    const nombreLimpio = normalizarNombreBarrio(nombre);
+    const clave = normalizarClaveBarrio(nombreLimpio);
+    if (!nombreLimpio || !clave) {
+      return { barrio: null, barrioId: null };
+    }
+
+    if (!this.barrioRepository) {
+      return { barrio: nombreLimpio, barrioId: null };
+    }
+
+    let catalogo = await this.barrioRepository.findOne({ where: { clave } });
+    if (!catalogo) {
+      try {
+        catalogo = await this.barrioRepository.save(
+          this.barrioRepository.create({ nombre: nombreLimpio, clave }),
+        );
+      } catch (error) {
+        if (this.esErrorDuplicado(error)) {
+          catalogo = await this.barrioRepository.findOne({ where: { clave } });
+        } else {
+          throw error;
+        }
+      }
+    }
+
+    if (!catalogo) {
+      return { barrio: nombreLimpio, barrioId: null };
+    }
+
+    return { barrio: catalogo.nombre, barrioId: catalogo.id };
+  }
+
+  private esErrorDuplicado(error: unknown): boolean {
+    if (!(error instanceof QueryFailedError)) return false;
+    const driverError = error.driverError as
+      | { code?: string; errno?: number }
+      | undefined;
+    return driverError?.code === 'ER_DUP_ENTRY' || driverError?.errno === 1062;
   }
 
   // 6. Eliminación lógica (soft delete) para conservar el historial

@@ -57,7 +57,7 @@ export class CreateBeneficiarioUseCase {
         datosFinales.nombres!,
         datosFinales.apellidos!,
         datosFinales.fechaNacimiento!,
-        datosFinales.barrio,
+        datosFinales.barrio ?? undefined,
       );
       if (existe) {
         throw new ConflictException(
