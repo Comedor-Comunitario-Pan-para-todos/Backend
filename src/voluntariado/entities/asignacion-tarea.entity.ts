@@ -6,6 +6,7 @@ import {
   JoinColumn,
   OneToOne,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { EstacionTrabajoEnum } from '../enums/estacion-trabajo.enum.js';
@@ -16,8 +17,7 @@ export class AsignacionTarea {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Index({ unique: true })
-  @Column({ type: 'varchar', length: 36, unique: true }) // Restricción crítica 1:1 estricta
+  @Column({ type: 'varchar', length: 36 }) // Restricción única 1:1 garantizada por @OneToOne/@JoinColumn
   disponibilidadId: string;
 
   @OneToOne(() => DisponibilidadVoluntario, (disp) => disp.asignacionTarea, {
@@ -25,7 +25,7 @@ export class AsignacionTarea {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'disponibilidadId' })
-  disponibilidad: DisponibilidadVoluntario;
+  disponibilidad: Relation<DisponibilidadVoluntario>;
 
   @Column({
     type: 'enum',

@@ -46,7 +46,7 @@ export class NotificacionCaducidadEntity {
   @Column({ default: false })
   leida: boolean;
 
-  @Column({ length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   leidaPorId: string | null;
 
   @Column({ type: 'datetime', nullable: true })

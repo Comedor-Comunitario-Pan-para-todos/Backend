@@ -22,11 +22,11 @@ export class DonacionEntity {
   codigoDonacion: string;
 
   @Index({ unique: true })
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'varchar', length: 36, nullable: true })
   ofertaId: string | null;
 
   @Index()
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'varchar', length: 36, nullable: true })
   donanteId: string | null;
 
   @Column({ length: 150 })

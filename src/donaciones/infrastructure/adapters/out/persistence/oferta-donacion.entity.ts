@@ -21,7 +21,7 @@ export class OfertaDonacionEntity {
   codigoOferta: string;
 
   @Index()
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'varchar', length: 36, nullable: true })
   donanteId: string | null;
 
   @Column({ length: 150 })
@@ -30,7 +30,7 @@ export class OfertaDonacionEntity {
   @Column({ length: 50, default: 'COMUNITARIO' })
   tipoDonante: string;
 
-  @Column({ length: 120, nullable: true })
+  @Column({ type: 'varchar', length: 120, nullable: true })
   contactoDonante: string | null;
 
   @Index()
@@ -56,7 +56,7 @@ export class OfertaDonacionEntity {
   @Column({ default: false })
   capacidadVerificada: boolean;
 
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'varchar', length: 36, nullable: true })
   revisadaPorId: string | null;
 
   @Column({ type: 'datetime', nullable: true })

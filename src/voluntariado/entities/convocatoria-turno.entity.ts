@@ -7,6 +7,7 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
@@ -55,7 +56,7 @@ export class ConvocatoriaTurno {
     () => DisponibilidadVoluntario,
     (disp) => disp.convocatoria,
   )
-  disponibilidades: DisponibilidadVoluntario[];
+  disponibilidades: Relation<DisponibilidadVoluntario[]>;
 
   @CreateDateColumn()
   creadoEn: Date;
