@@ -98,3 +98,64 @@ export class DonacionModel {
     public readonly updatedAt?: Date,
   ) {}
 }
+
+export interface ItemReciboDonacionProps {
+  nombreInsumo: string;
+  categoria: string;
+  cantidadRecibida: number;
+  unidadMedida: UnidadMedidaInsumoEnum;
+  pesoKg: number;
+  tipoPeso: TipoPesoDonacionEnum;
+}
+
+export function evaluarAdvertenciasRecibo(donacion: DonacionModel): string[] {
+  const advertencias: string[] = [];
+
+  if (!donacion.nombreDonante || !donacion.nombreDonante.trim()) {
+    advertencias.push('Falta el nombre completo o razón social del donante.');
+  }
+  if (!donacion.donanteId) {
+    advertencias.push('La donación no tiene un usuario donante registrado vinculado.');
+  }
+  if (!donacion.ofertaId) {
+    advertencias.push('La donación no está vinculada a una oferta previa aprobada.');
+  }
+  if (donacion.tipoPeso === TipoPesoDonacionEnum.ESTIMADO) {
+    advertencias.push(
+      'El peso total fue marcado como ESTIMADO (sin pesaje verificado en báscula).',
+    );
+  }
+  if (!donacion.items || donacion.items.length === 0) {
+    advertencias.push('La donación no registra detalle de ítems recibidos.');
+  } else if (
+    donacion.tipoPeso !== TipoPesoDonacionEnum.ESTIMADO &&
+    donacion.items.some((item) => item.tipoPeso === TipoPesoDonacionEnum.ESTIMADO)
+  ) {
+    advertencias.push('Uno o más ítems de la donación tienen peso ESTIMADO.');
+  }
+
+  return advertencias;
+}
+
+export class ReciboDonacionModel {
+  constructor(
+    public readonly id: string,
+    public readonly codigoRecibo: string,
+    public readonly donacionId: string,
+    public readonly codigoDonacion: string,
+    public readonly donanteId: string | null,
+    public readonly nombreDonante: string,
+    public readonly tipoDonante: string,
+    public readonly pesoTotalKg: number,
+    public readonly tipoPeso: TipoPesoDonacionEnum,
+    public readonly fechaRecepcion: Date,
+    public readonly items: ItemReciboDonacionProps[],
+    public readonly advertencias: string[],
+    public readonly tieneDatosIncompletos: boolean,
+    public readonly emitidoPorId: string,
+    public readonly fechaEmision: Date,
+    public readonly observaciones?: string | null,
+    public readonly createdAt?: Date,
+    public readonly updatedAt?: Date,
+  ) {}
+}

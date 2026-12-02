@@ -46,6 +46,9 @@ describe('DonacionesUseCase (RF-11)', () => {
       findDonacionByOfertaId: vi.fn().mockResolvedValue(null),
       generarSiguienteCodigoDonacion: vi.fn().mockResolvedValue('DON-2026-0001'),
       searchDonaciones: vi.fn(),
+      saveRecibo: vi.fn(),
+      findReciboByDonacionId: vi.fn(),
+      generarSiguienteCodigoRecibo: vi.fn(),
     };
 
     useCase = new DonacionesUseCase(mockRepo);

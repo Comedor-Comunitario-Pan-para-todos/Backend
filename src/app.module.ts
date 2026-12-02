@@ -39,7 +39,9 @@ import {
   DonacionEntity,
   ItemDonacionEntity,
 } from './donaciones/infrastructure/adapters/out/persistence/donacion.entity.js';
+import { ReciboDonacionEntity } from './donaciones/infrastructure/adapters/out/persistence/recibo-donacion.entity.js';
 import { CrearDonaciones1795950000000 } from './donaciones/infrastructure/migrations/1795950000000-crear-donaciones.js';
+import { CrearRecibosDonacion1795980000000 } from './donaciones/infrastructure/migrations/1795980000000-crear-recibos-donacion.js';
 
 import { ConsentimientosModule } from './consentimientos/consentimientos.module.js';
 import { consentimientoBeneficiarioSchema } from './consentimientos/infrastructure/consentimiento.schema.js';
@@ -101,6 +103,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           OfertaDonacionEntity,
           DonacionEntity,
           ItemDonacionEntity,
+          ReciboDonacionEntity,
           equipoRefrigeracionSchema,
           incidenteCadenaFrioSchema,
           accesoCatalogoSchema,
@@ -122,6 +125,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearConsultasReportes1795800000000,
           CrearNotificacionesCaducidad1795900000000,
           CrearDonaciones1795950000000,
+          CrearRecibosDonacion1795980000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL

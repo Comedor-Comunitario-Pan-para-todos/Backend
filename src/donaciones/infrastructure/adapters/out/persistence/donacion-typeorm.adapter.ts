@@ -5,6 +5,7 @@ import {
   DonacionModel,
   ItemDonacionModel,
   OfertaDonacionModel,
+  ReciboDonacionModel,
 } from '../../../../domain/models/donacion.model.js';
 import type {
   DonacionRepositoryPort,
@@ -14,6 +15,7 @@ import type {
 } from '../../../../domain/ports/donacion-repository.port.js';
 import { DonacionEntity, ItemDonacionEntity } from './donacion.entity.js';
 import { OfertaDonacionEntity } from './oferta-donacion.entity.js';
+import { ReciboDonacionEntity } from './recibo-donacion.entity.js';
 
 @Injectable()
 export class DonacionTypeOrmAdapter implements DonacionRepositoryPort {
@@ -22,6 +24,8 @@ export class DonacionTypeOrmAdapter implements DonacionRepositoryPort {
     private readonly ofertaRepo: Repository<OfertaDonacionEntity>,
     @InjectRepository(DonacionEntity)
     private readonly donacionRepo: Repository<DonacionEntity>,
+    @InjectRepository(ReciboDonacionEntity)
+    private readonly reciboRepo: Repository<ReciboDonacionEntity>,
   ) {}
 
   async saveOferta(oferta: OfertaDonacionModel): Promise<OfertaDonacionModel> {
@@ -170,6 +174,68 @@ export class DonacionTypeOrmAdapter implements DonacionRepositoryPort {
       limit,
       totalPages: Math.ceil(total / limit) || 1,
     };
+  }
+
+  async saveRecibo(recibo: ReciboDonacionModel): Promise<ReciboDonacionModel> {
+    const entity = this.reciboRepo.create({
+      id: recibo.id,
+      codigoRecibo: recibo.codigoRecibo,
+      donacionId: recibo.donacionId,
+      codigoDonacion: recibo.codigoDonacion,
+      donanteId: recibo.donanteId,
+      nombreDonante: recibo.nombreDonante,
+      tipoDonante: recibo.tipoDonante,
+      pesoTotalKg: recibo.pesoTotalKg,
+      tipoPeso: recibo.tipoPeso,
+      fechaRecepcion: recibo.fechaRecepcion,
+      items: recibo.items,
+      advertencias: recibo.advertencias,
+      tieneDatosIncompletos: recibo.tieneDatosIncompletos,
+      emitidoPorId: recibo.emitidoPorId,
+      fechaEmision: recibo.fechaEmision,
+      observaciones: recibo.observaciones ?? null,
+    });
+
+    const guardado = await this.reciboRepo.save(entity);
+    return this.reciboToDomain(guardado);
+  }
+
+  async findReciboByDonacionId(donacionId: string): Promise<ReciboDonacionModel | null> {
+    const entity = await this.reciboRepo.findOne({ where: { donacionId } });
+    return entity ? this.reciboToDomain(entity) : null;
+  }
+
+  async generarSiguienteCodigoRecibo(fecha: Date = new Date()): Promise<string> {
+    const year = fecha.getFullYear();
+    const patron = `REC-${year}-%`;
+    const conteo = await this.reciboRepo
+      .createQueryBuilder('recibo')
+      .where('recibo.codigoRecibo LIKE :patron', { patron })
+      .getCount();
+    return `REC-${year}-${String(conteo + 1).padStart(4, '0')}`;
+  }
+
+  private reciboToDomain(e: ReciboDonacionEntity): ReciboDonacionModel {
+    return new ReciboDonacionModel(
+      e.id,
+      e.codigoRecibo,
+      e.donacionId,
+      e.codigoDonacion,
+      e.donanteId,
+      e.nombreDonante,
+      e.tipoDonante,
+      Number(e.pesoTotalKg),
+      e.tipoPeso,
+      new Date(e.fechaRecepcion),
+      e.items ?? [],
+      e.advertencias ?? [],
+      e.tieneDatosIncompletos,
+      e.emitidoPorId,
+      new Date(e.fechaEmision),
+      e.observaciones,
+      e.createdAt,
+      e.updatedAt,
+    );
   }
 
   private ofertaToDomain(e: OfertaDonacionEntity): OfertaDonacionModel {

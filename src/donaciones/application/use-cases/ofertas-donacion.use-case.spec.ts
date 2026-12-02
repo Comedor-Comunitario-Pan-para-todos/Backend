@@ -61,6 +61,9 @@ describe('OfertasDonacionUseCase (RF-11)', () => {
       findDonacionByOfertaId: vi.fn(),
       generarSiguienteCodigoDonacion: vi.fn(),
       searchDonaciones: vi.fn(),
+      saveRecibo: vi.fn(),
+      findReciboByDonacionId: vi.fn(),
+      generarSiguienteCodigoRecibo: vi.fn(),
     };
 
     mockInventarioRepo = {
