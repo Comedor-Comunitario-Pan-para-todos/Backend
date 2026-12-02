@@ -32,6 +32,26 @@ export class PublicarConvocatoriaDto {
   franjaHoraria: FranjaHorariaEnum;
 
   @ApiProperty({
+    description: 'Hora de inicio del turno en formato HH:mm (24h, hora Colombia)',
+    example: '08:00',
+  })
+  @IsNotEmpty({ message: 'La hora de inicio es obligatoria' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    message: 'La hora de inicio debe cumplir con el formato HH:mm (24 horas)',
+  })
+  horaInicio: string;
+
+  @ApiProperty({
+    description: 'Hora de finalización del turno en formato HH:mm (24h, hora Colombia)',
+    example: '11:00',
+  })
+  @IsNotEmpty({ message: 'La hora de fin es obligatoria' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    message: 'La hora de fin debe cumplir con el formato HH:mm (24 horas)',
+  })
+  horaFin: string;
+
+  @ApiProperty({
     description: 'Cantidad total de voluntarios requeridos para la franja',
     example: 6,
     minimum: 1,

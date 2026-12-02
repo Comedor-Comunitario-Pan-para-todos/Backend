@@ -29,6 +29,7 @@ import { VoluntariadoModule } from './voluntariado/voluntariado.module.js';
 import { ConvocatoriaTurno } from './voluntariado/entities/convocatoria-turno.entity.js';
 import { DisponibilidadVoluntario } from './voluntariado/entities/disponibilidad-voluntario.entity.js';
 import { AsignacionTarea } from './voluntariado/entities/asignacion-tarea.entity.js';
+import { CrearVoluntariado1796150000000 } from './voluntariado/infrastructure/migrations/1796150000000-crear-voluntariado.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { LoteInventarioEntity } from './inventario/infrastructure/adapters/out/persistence/lote-inventario.entity.js';
 import { MovimientoConsumoEntity } from './inventario/infrastructure/adapters/out/persistence/movimiento-consumo.entity.js';
@@ -135,6 +136,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearRecibosDonacion1795980000000,
           CrearTrazabilidadDonaciones1796000000000,
           AuditarResponsabilidadExportacion1796100000000,
+          CrearVoluntariado1796150000000,
           TemperaturaOpcional1796200000000,
         ],
         migrationsRun: true,

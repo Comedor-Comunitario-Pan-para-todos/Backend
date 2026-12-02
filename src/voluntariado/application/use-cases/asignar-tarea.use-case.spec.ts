@@ -62,6 +62,8 @@ describe('AsignarTareaUseCase', () => {
           ...data,
         }),
       ),
+      registrarConCupoAtomico: vi.fn(),
+      cancelarConCupoAtomico: vi.fn(),
     };
 
     usuarioRepo = {
@@ -121,14 +123,14 @@ describe('AsignarTareaUseCase', () => {
     );
   });
 
-  it('lanza BadRequestException si la postulación se encuentra cancelada', async () => {
+  it('lanza ConflictException (409) si la postulación se encuentra cancelada', async () => {
     vi.mocked(disponibilidadRepo.findById).mockResolvedValue({
       ...mockDisponibilidad,
       estado: EstadoDisponibilidadEnum.CANCELADO,
     });
 
     await expect(useCase.execute(inputValido)).rejects.toThrow(
-      BadRequestException,
+      ConflictException,
     );
   });
 

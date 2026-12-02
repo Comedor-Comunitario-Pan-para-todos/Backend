@@ -8,9 +8,6 @@ export class UsuarioResumenDto {
 
   @ApiProperty({ example: 'Lucía Méndez' })
   nombreCompleto: string;
-
-  @ApiProperty({ example: 'lucia.mendez@comedor.org' })
-  email: string;
 }
 
 export class ConvocatoriaResponseDto {
@@ -22,6 +19,12 @@ export class ConvocatoriaResponseDto {
 
   @ApiProperty({ enum: FranjaHorariaEnum, example: FranjaHorariaEnum.MEDIODIA_SERVICIO })
   franjaHoraria: FranjaHorariaEnum;
+
+  @ApiProperty({ example: '08:00' })
+  horaInicio: string;
+
+  @ApiProperty({ example: '11:00' })
+  horaFin: string;
 
   @ApiProperty({ example: 6 })
   cuposTotales: number;

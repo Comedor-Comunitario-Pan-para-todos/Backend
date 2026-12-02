@@ -65,10 +65,10 @@ export class AsignarTareaUseCase {
       );
     }
 
-    // 3. Validar que la postulación no esté cancelada
+    // 3. Validar que la postulación no esté cancelada (409 para distinguir en frontend, RF-14 #54)
     if (disponibilidad.estado === EstadoDisponibilidadEnum.CANCELADO) {
-      throw new BadRequestException(
-        'No se puede asignar tarea a una postulación que ha sido cancelada',
+      throw new ConflictException(
+        'La postulación del voluntario fue cancelada y no se puede asignar puesto',
       );
     }
 

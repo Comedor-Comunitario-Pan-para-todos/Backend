@@ -5,6 +5,8 @@ export class ConvocatoriaTurnoModel {
   id: string;
   fecha: string; // Formato AAAA-MM-DD
   franjaHoraria: FranjaHorariaEnum;
+  horaInicio: string; // Formato HH:mm (24h, America/Bogota)
+  horaFin: string; // Formato HH:mm (24h, America/Bogota)
   cuposTotales: number;
   cuposAsignados: number;
   estado: EstadoConvocatoriaEnum;
@@ -15,6 +17,5 @@ export class ConvocatoriaTurnoModel {
   creadoPorUsuario?: {
     id: string;
     nombreCompleto: string;
-    email: string;
   };
 }

@@ -6,10 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  CONVOCATORIA_REPOSITORY_PORT,
-  type ConvocatoriaRepositoryPort,
-} from '../../domain/ports/convocatoria-repository.port.js';
-import {
   DISPONIBILIDAD_VOLUNTARIO_REPOSITORY_PORT,
   type DisponibilidadVoluntarioRepositoryPort,
 } from '../../domain/ports/disponibilidad-voluntario-repository.port.js';
@@ -18,21 +14,18 @@ import {
   type UsuarioRepositoryPort,
 } from '../../../usuarios/domain/ports/usuario-repository.port.js';
 import { DisponibilidadVoluntarioModel } from '../../domain/models/disponibilidad-voluntario.model.js';
-import { EstadoConvocatoriaEnum } from '../../enums/estado-convocatoria.enum.js';
 import { EstadoDisponibilidadEnum } from '../../enums/estado-disponibilidad.enum.js';
 import { RolEnum } from '../../../usuarios/enums/rol.enum.js';
 
 export interface CancelarDisponibilidadInput {
   disponibilidadId: string;
   solicitanteUsuarioId: string;
-  motivo?: string;
+  motivo: string;
 }
 
 @Injectable()
 export class CancelarDisponibilidadUseCase {
   constructor(
-    @Inject(CONVOCATORIA_REPOSITORY_PORT)
-    private readonly convocatoriaRepo: ConvocatoriaRepositoryPort,
     @Inject(DISPONIBILIDAD_VOLUNTARIO_REPOSITORY_PORT)
     private readonly disponibilidadRepo: DisponibilidadVoluntarioRepositoryPort,
     @Inject(USUARIO_REPOSITORY_PORT)
@@ -44,18 +37,29 @@ export class CancelarDisponibilidadUseCase {
   ): Promise<DisponibilidadVoluntarioModel> {
     const { disponibilidadId, solicitanteUsuarioId, motivo } = input;
 
-    // 1. Validar existencia de la disponibilidad
+    // 1. Validar motivo obligatorio de hasta 200 caracteres (RF-13, #52)
+    const motivoLimpio = motivo?.trim();
+    if (!motivoLimpio) {
+      throw new BadRequestException('El motivo de cancelación es obligatorio');
+    }
+    if (motivoLimpio.length > 200) {
+      throw new BadRequestException(
+        'El motivo de cancelación no puede superar los 200 caracteres',
+      );
+    }
+
+    // 2. Validar existencia de la disponibilidad
     const disponibilidad = await this.disponibilidadRepo.findById(disponibilidadId);
     if (!disponibilidad) {
       throw new NotFoundException('La postulación de disponibilidad no fue encontrada');
     }
 
-    // 2. Validar que no esté previamente cancelada
+    // 3. Validar que no esté previamente cancelada
     if (disponibilidad.estado === EstadoDisponibilidadEnum.CANCELADO) {
       throw new BadRequestException('La postulación ya se encuentra cancelada');
     }
 
-    // 3. Validar permisos: el propio voluntario o una coordinadora
+    // 4. Validar permisos: el propio voluntario o una coordinadora
     if (disponibilidad.voluntarioUsuarioId !== solicitanteUsuarioId) {
       const solicitante = await this.usuarioRepo.findById(solicitanteUsuarioId);
       if (!solicitante || solicitante.rol?.nombre !== RolEnum.COORDINADORA) {
@@ -65,36 +69,14 @@ export class CancelarDisponibilidadUseCase {
       }
     }
 
-    // 4. Actualizar estado a CANCELADO
-    const observacionActualizada = motivo
-      ? `${disponibilidad.observaciones ? disponibilidad.observaciones + ' | ' : ''}Cancelado: ${motivo.trim()}`
-      : disponibilidad.observaciones;
+    // 5. Cancelar, limpiar asignación previa y liberar cupo de forma atómica (RF-13 #52, RF-14 #54)
+    const observacionActualizada = `${
+      disponibilidad.observaciones ? disponibilidad.observaciones + ' | ' : ''
+    }Cancelado: ${motivoLimpio}`;
 
-    const disponibilidadActualizada = await this.disponibilidadRepo.update(
-      disponibilidad.id,
-      {
-        estado: EstadoDisponibilidadEnum.CANCELADO,
-        observaciones: observacionActualizada,
-      },
-    );
-
-    // 5. Decrementar cupos asignados en la convocatoria y reabrir si estaba completa
-    const convocatoria = await this.convocatoriaRepo.findById(
-      disponibilidad.convocatoriaId,
-    );
-    if (convocatoria) {
-      const nuevosCuposAsignados = Math.max(0, convocatoria.cuposAsignados - 1);
-      const nuevoEstado =
-        convocatoria.estado === EstadoConvocatoriaEnum.COMPLETA
-          ? EstadoConvocatoriaEnum.ABIERTA
-          : convocatoria.estado;
-
-      await this.convocatoriaRepo.update(convocatoria.id, {
-        cuposAsignados: nuevosCuposAsignados,
-        estado: nuevoEstado,
-      });
-    }
-
-    return disponibilidadActualizada;
+    return await this.disponibilidadRepo.cancelarConCupoAtomico({
+      disponibilidadId: disponibilidad.id,
+      observacionActualizada,
+    });
   }
 }

@@ -154,6 +154,8 @@ export class AsignacionTareaTypeOrmAdapter
         convModel.id = entity.disponibilidad.convocatoria.id;
         convModel.fecha = entity.disponibilidad.convocatoria.fecha;
         convModel.franjaHoraria = entity.disponibilidad.convocatoria.franjaHoraria;
+        convModel.horaInicio = entity.disponibilidad.convocatoria.horaInicio;
+        convModel.horaFin = entity.disponibilidad.convocatoria.horaFin;
         convModel.cuposTotales = entity.disponibilidad.convocatoria.cuposTotales;
         convModel.cuposAsignados = entity.disponibilidad.convocatoria.cuposAsignados;
         convModel.estado = entity.disponibilidad.convocatoria.estado;
@@ -167,7 +169,6 @@ export class AsignacionTareaTypeOrmAdapter
         dispModel.voluntario = {
           id: entity.disponibilidad.voluntario.id,
           nombreCompleto: entity.disponibilidad.voluntario.nombreCompleto,
-          email: entity.disponibilidad.voluntario.email,
         };
       }
 

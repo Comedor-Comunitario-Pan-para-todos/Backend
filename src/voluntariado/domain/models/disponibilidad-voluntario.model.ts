@@ -14,6 +14,5 @@ export class DisponibilidadVoluntarioModel {
   voluntario?: {
     id: string;
     nombreCompleto: string;
-    email: string;
   };
 }

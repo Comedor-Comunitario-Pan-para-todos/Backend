@@ -34,6 +34,7 @@ export interface ConvocatoriaRepositoryPort {
     id: string,
     data: Partial<ConvocatoriaTurnoModel>,
   ): Promise<ConvocatoriaTurnoModel>;
+  cancelarAtomico(id: string): Promise<ConvocatoriaTurnoModel>;
 }
 
 export const CONVOCATORIA_REPOSITORY_PORT = Symbol('ConvocatoriaRepositoryPort');
