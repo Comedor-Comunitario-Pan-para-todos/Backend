@@ -7,6 +7,7 @@ import {
   ManyToOne,
   OneToOne,
   PrimaryGeneratedColumn,
+  type Relation,
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
@@ -31,7 +32,7 @@ export class DisponibilidadVoluntario {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'convocatoriaId' })
-  convocatoria: ConvocatoriaTurno;
+  convocatoria: Relation<ConvocatoriaTurno>;
 
   @Column({ type: 'varchar', length: 36 })
   voluntarioUsuarioId: string;
@@ -51,7 +52,7 @@ export class DisponibilidadVoluntario {
   observaciones?: string | null;
 
   @OneToOne(() => AsignacionTarea, (asig) => asig.disponibilidad)
-  asignacionTarea?: AsignacionTarea;
+  asignacionTarea?: Relation<AsignacionTarea>;
 
   @CreateDateColumn()
   fechaRegistro: Date;

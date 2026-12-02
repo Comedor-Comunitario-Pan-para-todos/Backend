@@ -6,6 +6,7 @@ import {
   JoinColumn,
   OneToOne,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { EstacionTrabajoEnum } from '../enums/estacion-trabajo.enum.js';
@@ -25,7 +26,7 @@ export class AsignacionTarea {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'disponibilidadId' })
-  disponibilidad: DisponibilidadVoluntario;
+  disponibilidad: Relation<DisponibilidadVoluntario>;
 
   @Column({
     type: 'enum',
