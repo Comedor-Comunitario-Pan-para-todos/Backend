@@ -17,8 +17,7 @@ export class AsignacionTarea {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Index({ unique: true })
-  @Column({ type: 'varchar', length: 36, unique: true }) // Restricción crítica 1:1 estricta
+  @Column({ type: 'varchar', length: 36 }) // Restricción única 1:1 garantizada por @OneToOne/@JoinColumn
   disponibilidadId: string;
 
   @OneToOne(() => DisponibilidadVoluntario, (disp) => disp.asignacionTarea, {

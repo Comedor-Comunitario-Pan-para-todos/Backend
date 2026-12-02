@@ -58,16 +58,16 @@ export class LoteInventarioEntity {
   estado: EstadoLoteEnum;
 
   @Index()
-  @Column({ length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   donacionOrigenId: string | null;
 
-  @Column({ length: 150, nullable: true })
+  @Column({ type: 'varchar', length: 150, nullable: true })
   nombreDonante: string | null;
 
   @Column({ type: 'text', nullable: true })
   observaciones: string | null;
 
-  @Column({ length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   registradoPorId: string | null;
 
   @CreateDateColumn()
