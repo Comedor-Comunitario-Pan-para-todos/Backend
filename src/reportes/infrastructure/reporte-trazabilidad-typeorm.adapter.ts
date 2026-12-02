@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Descarte } from '../../descartes/infrastructure/adapters/out/persistence/descarte.entity.js';
@@ -14,11 +14,26 @@ import type {
   ReporteTrazabilidadRepositorio,
 } from '../domain/reporte-trazabilidad.js';
 
+import { REPORTE_TRAZABILIDAD_SQL } from './reporte-trazabilidad.view.js';
+
 @Injectable()
 export class ReporteTrazabilidadTypeOrmAdapter
-  implements ReporteTrazabilidadRepositorio
+  implements ReporteTrazabilidadRepositorio, OnModuleInit
 {
   constructor(@InjectDataSource() private readonly db: DataSource) {}
+
+  async onModuleInit(): Promise<void> {
+    // En bases nuevas, descartes se crea durante la sincronización de TypeORM.
+    const vistas: unknown[] = await this.db.query(
+      "SELECT 1 FROM INFORMATION_SCHEMA.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'reporte_trazabilidad'",
+    );
+    if (vistas.length === 0) {
+      await this.db.query(
+        'CREATE OR REPLACE VIEW reporte_trazabilidad AS ' +
+          REPORTE_TRAZABILIDAD_SQL,
+      );
+    }
+  }
 
   async consultarTrazabilidad(
     params: ConsultaTrazabilidadParams,
@@ -64,10 +79,17 @@ export class ReporteTrazabilidadTypeOrmAdapter
       ]);
 
       const mapaUnidades = new Map<string, BalanceTrazabilidadPorUnidad>();
-      const obtenerOCrearUnidad = (unidad: string): BalanceTrazabilidadPorUnidad => {
+      const obtenerOCrearUnidad = (
+        unidad: string,
+      ): BalanceTrazabilidadPorUnidad => {
         let actual = mapaUnidades.get(unidad);
         if (!actual) {
-          actual = { unidadMedida: unidad, recibido: 0, usado: 0, descartado: 0 };
+          actual = {
+            unidadMedida: unidad,
+            recibido: 0,
+            usado: 0,
+            descartado: 0,
+          };
           mapaUnidades.set(unidad, actual);
         }
         return actual;
@@ -75,7 +97,9 @@ export class ReporteTrazabilidadTypeOrmAdapter
 
       for (const item of itemsRecibidos) {
         if (item.unidadMedida) {
-          obtenerOCrearUnidad(item.unidadMedida).recibido += Number(item.cantidad);
+          obtenerOCrearUnidad(item.unidadMedida).recibido += Number(
+            item.cantidad,
+          );
         }
       }
 
@@ -99,7 +123,11 @@ export class ReporteTrazabilidadTypeOrmAdapter
               fin,
             })
             .groupBy('mov.unidadMedida')
-            .getRawMany<{ unidadMedida: string; total: string; cantidad: string }>(),
+            .getRawMany<{
+              unidadMedida: string;
+              total: string;
+              cantidad: string;
+            }>(),
           manager
             .createQueryBuilder(Descarte, 'descarte')
             .select(unidadDescarteSql, 'unidadMedida')

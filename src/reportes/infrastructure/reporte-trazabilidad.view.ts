@@ -1,8 +1,6 @@
 import { ViewColumn, ViewEntity } from 'typeorm';
 
-@ViewEntity({
-  name: 'reporte_trazabilidad',
-  expression: `
+export const REPORTE_TRAZABILIDAD_SQL = `
     SELECT
       periodo,
       unidadMedida,
@@ -51,7 +49,12 @@ import { ViewColumn, ViewEntity } from 'typeorm';
       GROUP BY periodo, unidadMedida
     ) consolidado
     GROUP BY periodo, unidadMedida
-  `,
+  `;
+
+@ViewEntity({
+  name: 'reporte_trazabilidad',
+  synchronize: false,
+  expression: REPORTE_TRAZABILIDAD_SQL,
 })
 export class ReporteTrazabilidadView {
   @ViewColumn() periodo: string;
