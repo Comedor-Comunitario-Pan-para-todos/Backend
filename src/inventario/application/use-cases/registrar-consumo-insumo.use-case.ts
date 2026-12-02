@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { LoteInventarioModel } from '../../domain/models/lote-inventario.model.js';
 import {
   INVENTARIO_REPOSITORY_PORT,
@@ -16,6 +17,7 @@ export class RegistrarConsumoInsumoUseCase {
   async execute(
     loteId: string,
     dto: RegistrarConsumoInsumoDto,
+    usuarioId?: string,
   ): Promise<LoteInventarioModel> {
     const lote = await this.inventarioRepository.findById(loteId);
     if (!lote) {
@@ -28,6 +30,20 @@ export class RegistrarConsumoInsumoUseCase {
       throw new BadRequestException(error.message);
     }
 
-    return this.inventarioRepository.save(lote);
+    const loteActualizado = await this.inventarioRepository.save(lote);
+
+    await this.inventarioRepository.registrarMovimientoConsumo({
+      id: randomUUID(),
+      loteId: lote.id,
+      nombreInsumo: lote.nombreInsumo,
+      categoria: lote.categoria,
+      cantidad: dto.cantidad,
+      unidadMedida: lote.unidadMedida,
+      motivo: dto.motivo?.trim() ?? null,
+      registradoPorId: usuarioId ?? null,
+      fechaConsumo: new Date(),
+    });
+
+    return loteActualizado;
   }
 }

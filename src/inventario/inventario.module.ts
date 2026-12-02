@@ -6,10 +6,11 @@ import { RegistrarLoteInventarioUseCase } from './application/use-cases/registra
 import { INVENTARIO_REPOSITORY_PORT } from './domain/ports/inventario-repository.port.js';
 import { InventarioTypeOrmAdapter } from './infrastructure/adapters/out/persistence/inventario-typeorm.adapter.js';
 import { LoteInventarioEntity } from './infrastructure/adapters/out/persistence/lote-inventario.entity.js';
+import { MovimientoConsumoEntity } from './infrastructure/adapters/out/persistence/movimiento-consumo.entity.js';
 import { InventarioController } from './inventario.controller.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([LoteInventarioEntity])],
+  imports: [TypeOrmModule.forFeature([LoteInventarioEntity, MovimientoConsumoEntity])],
   controllers: [InventarioController],
   providers: [
     RegistrarLoteInventarioUseCase,

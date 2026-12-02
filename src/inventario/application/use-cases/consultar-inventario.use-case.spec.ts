@@ -42,6 +42,7 @@ describe('ConsultarInventarioUseCase', () => {
       }),
       findDisponiblesPorInsumoOrdenadoPorVencimiento: vi.fn().mockResolvedValue([mockLote]),
       findLotesActivosParaEvaluacionCaducidad: vi.fn().mockResolvedValue([mockLote]),
+      registrarMovimientoConsumo: vi.fn(),
     };
     useCase = new ConsultarInventarioUseCase(mockRepo);
   });

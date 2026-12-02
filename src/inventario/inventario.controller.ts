@@ -116,7 +116,9 @@ export class InventarioController {
   async registrarConsumo(
     @Param('id') id: string,
     @Body() dto: RegistrarConsumoInsumoDto,
+    @Request() req?: { user?: { id?: string; sub?: string } },
   ): Promise<LoteInventarioDto> {
-    return this.registrarConsumoUseCase.execute(id, dto);
+    const usuarioId = req?.user?.id ?? req?.user?.sub;
+    return this.registrarConsumoUseCase.execute(id, dto, usuarioId);
   }
 }
