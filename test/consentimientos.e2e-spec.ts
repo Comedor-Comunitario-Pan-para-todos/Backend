@@ -143,10 +143,26 @@ describe('Consentimientos (HTTP)', () => {
         registradoPorId: usuarioId,
         registradoPor: operador,
         registradoEn: expect.any(String),
+        createdAt: respuesta.body.registradoEn,
+        versionPolitica: consentimiento.versionTexto,
       });
       expect(registrar).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('acepta el contrato de frontend para atención alimentaria', async () => {
+    const { body } = await request(app.getHttpServer())
+      .post(ruta)
+      .set('Authorization', voluntario)
+      .send({ versionPolitica: 1, finalidad: 'ATENCION_ALIMENTARIA' })
+      .expect(201);
+    expect(body).toMatchObject({
+      versionPolitica: 1,
+      createdAt: body.registradoEn,
+      registradoPor: operador,
+      metodo: 'VERBAL_CON_TESTIGO',
+    });
+  });
 
   it.each([
     { aceptado: false },
@@ -204,7 +220,11 @@ describe('Consentimientos (HTTP)', () => {
       .post(ruta)
       .set('Authorization', voluntario)
       .send(consentimiento)
-      .expect(200, original);
+      .expect(200, {
+        ...original,
+        createdAt: original.registradoEn,
+        versionPolitica: original.versionTexto,
+      });
   });
 
   it('requiere autenticación y restringe el registro a voluntarios y coordinadoras', async () => {

@@ -32,10 +32,10 @@ export class MovimientoConsumoEntity {
   })
   unidadMedida: UnidadMedidaInsumoEnum;
 
-  @Column({ length: 255, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   motivo: string | null;
 
-  @Column({ length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   registradoPorId: string | null;
 
   @Index()

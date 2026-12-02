@@ -35,6 +35,7 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { RolEnum } from '../usuarios/enums/rol.enum.js';
 import { ConsentimientosService } from './application/consentimientos.service.js';
 import {
+  FINALIDAD_CONSENTIMIENTO,
   FINALIDAD_USO_IMAGEN,
   FINALIDAD_REPORTE_ALCALDIA,
   MetodoConsentimiento,
@@ -47,13 +48,16 @@ import {
   RevocarConsentimientoDto,
   ConsentimientoReporteDto,
 } from './dto/consentimiento-imagen.dto.js';
-import { ConsentimientoRegistradoDto } from './dto/registrar-consentimiento.dto.js';
+import {
+  ConsentimientoRespuestaDto,
+  proyectarConsentimiento,
+} from './dto/registrar-consentimiento.dto.js';
 
 type Solicitud = { user: { id: string; rol: { nombre: RolEnum } } };
 
 const esquemaRegistro = {
   anyOf: [
-    { $ref: getSchemaPath(ConsentimientoRegistradoDto) },
+    { $ref: getSchemaPath(ConsentimientoRespuestaDto) },
     { $ref: getSchemaPath(ConsentimientoImagenDto) },
     { $ref: getSchemaPath(ConsentimientoReporteDto) },
   ],
@@ -62,7 +66,7 @@ const esquemaRegistro = {
 @ApiTags('Consentimientos')
 @ApiBearerAuth()
 @ApiExtraModels(
-  ConsentimientoRegistradoDto,
+  ConsentimientoRespuestaDto,
   ConsentimientoImagenDto,
   ConsentimientoReporteDto,
 )
@@ -102,7 +106,8 @@ export class ConsentimientosController {
     @Res({ passthrough: true }) response: { status(code: number): unknown },
   ) {
     const abreviado =
-      dto.finalidad === FINALIDAD_USO_IMAGEN &&
+      (dto.finalidad === FINALIDAD_USO_IMAGEN ||
+        dto.finalidad === FINALIDAD_CONSENTIMIENTO) &&
       dto.versionPolitica !== undefined;
     if (
       dto.versionPolitica !== undefined &&
@@ -111,7 +116,7 @@ export class ConsentimientosController {
           dto.versionPolitica !== dto.versionTexto))
     ) {
       throw new BadRequestException(
-        'versionPolitica solo aplica a USO_IMAGEN y debe coincidir con versionTexto si se envían ambas',
+        'versionPolitica aplica a USO_IMAGEN o ATENCION_ALIMENTARIA y debe coincidir con versionTexto si se envían ambas',
       );
     }
     const versionTexto = dto.versionTexto ?? dto.versionPolitica;
@@ -139,7 +144,7 @@ export class ConsentimientosController {
       user.rol.nombre === RolEnum.COORDINADORA,
     );
     if (!resultado.creado) response.status(HttpStatus.OK);
-    return resultado.consentimiento;
+    return proyectarConsentimiento(resultado.consentimiento);
   }
 
   @Post('consentimiento/revocacion')

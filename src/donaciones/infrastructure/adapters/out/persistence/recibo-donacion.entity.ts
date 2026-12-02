@@ -28,7 +28,7 @@ export class ReciboDonacionEntity {
   codigoDonacion: string;
 
   @Index()
-  @Column({ length: 36, nullable: true })
+  @Column({ type: 'varchar', length: 36, nullable: true })
   donanteId: string | null;
 
   @Column({ length: 150 })
