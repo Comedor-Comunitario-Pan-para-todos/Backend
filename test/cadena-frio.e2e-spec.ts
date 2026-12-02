@@ -52,6 +52,7 @@ describe('Cadena de frío (HTTP)', () => {
               datos.equipoId === equipo.id
                 ? {
                     ...datos,
+                    temperaturaObservada: datos.temperaturaObservada ?? null,
                     id: 'reporte-1',
                     reportadoPorId: actor,
                     registradoEn,
@@ -123,9 +124,7 @@ describe('Cadena de frío (HTTP)', () => {
   it.each([
     ['equipo ausente', { equipoId: undefined }],
     ['equipo con ID inválido', { equipoId: 'nevera-1' }],
-    ['temperatura ausente', { temperaturaObservada: undefined }],
     ['temperatura en texto', { temperaturaObservada: '12.5' }],
-    ['temperatura nula', { temperaturaObservada: null }],
     ['tiempo ausente', { minutosTranscurridos: undefined }],
     ['tiempo negativo', { minutosTranscurridos: -1 }],
     ['tiempo fraccionario', { minutosTranscurridos: 1.5 }],
@@ -160,6 +159,18 @@ describe('Cadena de frío (HTTP)', () => {
       .send({ ...reporte, ...cambio })
       .expect(400);
   });
+
+  it.each([undefined, null, 0])(
+    'registra temperatura opcional %s',
+    async (temperaturaObservada) => {
+      const { body } = await request(app.getHttpServer())
+        .post('/incidentes-cadena-frio')
+        .set('Authorization', RolEnum.VOLUNTARIO)
+        .send({ ...reporte, temperaturaObservada })
+        .expect(201);
+      expect(body.temperaturaObservada).toBe(temperaturaObservada ?? null);
+    },
+  );
 
   it('acepta temperatura negativa, cero minutos e insumos vacíos', async () => {
     const datos = {

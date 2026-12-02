@@ -24,7 +24,7 @@ export const incidenteCadenaFrioSchema = new EntitySchema<IncidenteCadenaFrio>({
   columns: {
     id: { type: 'varchar', length: 36, primary: true },
     equipoId: { type: 'varchar', length: 36 },
-    temperaturaObservada: { type: 'double' },
+    temperaturaObservada: { type: 'double', nullable: true },
     minutosTranscurridos: { type: 'int' },
     insumosAfectados: { type: 'json' },
     accionCorrectiva: { type: 'varchar', length: 1000 },

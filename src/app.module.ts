@@ -15,6 +15,7 @@ import {
   equipoRefrigeracionSchema,
   incidenteCadenaFrioSchema,
 } from './cadena-frio/infrastructure/adapters/out/persistence/cadena-frio.schemas.js';
+import { TemperaturaOpcional1796200000000 } from './cadena-frio/infrastructure/migrations/1796200000000-temperatura-opcional.js';
 import { CrearCadenaFrio1795305600000 } from './cadena-frio/infrastructure/migrations/1795305600000-crear-cadena-frio.js';
 import { TurnosModule } from './turnos/turnos.module.js';
 import { TurnoAtencion } from './turnos/entities/turno-atencion.entity.js';
@@ -132,6 +133,7 @@ import { CrearRetencion1795627200000 } from './retencion/infrastructure/migratio
           CrearDonaciones1795950000000,
           CrearRecibosDonacion1795980000000,
           CrearTrazabilidadDonaciones1796000000000,
+          TemperaturaOpcional1796200000000,
         ],
         migrationsRun: true,
         synchronize: true, // Sincroniza las entidades automáticamente creando las tablas en MySQL

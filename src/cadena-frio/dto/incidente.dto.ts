@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -6,6 +6,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsString,
   IsUUID,
   Max,
@@ -22,9 +23,15 @@ export class CrearIncidenteDto implements ReporteIncidente {
   @IsUUID()
   equipoId: string;
 
-  @ApiProperty({ description: 'Temperatura observada en °C', example: 12.5 })
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Temperatura observada en °C',
+    example: 12.5,
+  })
+  @IsOptional()
   @IsNumber()
-  temperaturaObservada: number;
+  temperaturaObservada?: number | null;
 
   @ApiProperty({ minimum: 0, maximum: 2147483647, example: 30 })
   @IsInt()
@@ -55,6 +62,14 @@ export class CrearIncidenteDto implements ReporteIncidente {
 }
 
 export class IncidenteDto extends CrearIncidenteDto {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Temperatura observada en °C. Es null cuando no se registró una medición.',
+  })
+  declare temperaturaObservada: number | null;
+
   @ApiProperty({ format: 'uuid' })
   id: string;
 

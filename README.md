@@ -224,10 +224,10 @@ un JWT de un usuario activo.
 | `GET /equipos-refrigeracion` | Voluntario, coordinadora | `200` con el catálogo, incluido el estado de cada equipo |
 | `POST /incidentes-cadena-frio` | Voluntario | `201` con el incidente, el ID del voluntario autenticado y la fecha de registro |
 
-El reporte recibe `equipoId`, `temperaturaObservada` (°C),
+El reporte recibe `equipoId`, `temperaturaObservada` (°C, opcional),
 `minutosTranscurridos` (entero no negativo), `insumosAfectados` (lista de
 textos) y `accionCorrectiva` (texto obligatorio). Un equipo inexistente o
-inactivo produce `404`. El reporte se guarda mediante inserción y carece de
+inactivo produce `404`. Si no se ha medido la temperatura, se puede omitir el campo o enviar `null`. La API devuelve `null` en ambos casos. El reporte se guarda mediante inserción y carece de
 rutas de modificación. Cada consulta exitosa del catálogo deja un registro
 de auditoría con el ID del usuario y la fecha.
 

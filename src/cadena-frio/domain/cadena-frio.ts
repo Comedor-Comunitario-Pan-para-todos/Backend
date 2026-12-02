@@ -17,13 +17,14 @@ export interface EquipoRefrigeracion {
 
 export interface ReporteIncidente {
   equipoId: string;
-  temperaturaObservada: number;
+  temperaturaObservada?: number | null;
   minutosTranscurridos: number;
   insumosAfectados: string[];
   accionCorrectiva: string;
 }
 
 export interface IncidenteCadenaFrio extends ReporteIncidente {
+  temperaturaObservada: number | null;
   id: string;
   reportadoPorId: string;
   registradoEn: Date;
