@@ -1,3 +1,4 @@
+import { TemperaturaOpcional1796200000000 } from '../src/cadena-frio/infrastructure/migrations/1796200000000-temperatura-opcional.js';
 import { CrearCadenaFrio1795305600000 } from '../src/cadena-frio/infrastructure/migrations/1795305600000-crear-cadena-frio.js';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -126,15 +127,37 @@ describe.skipIf(process.env.RF10_MYSQL_E2E !== '1')(
       expect(
         document.paths['/incidentes-cadena-frio'].post?.responses,
       ).toHaveProperty('201');
-      expect(document.components?.schemas?.CrearIncidenteDto).toMatchObject({
+      const esquema = document.components?.schemas?.CrearIncidenteDto;
+      expect(esquema).toMatchObject({
+        properties: {
+          temperaturaObservada: { type: 'number', nullable: true },
+        },
+      });
+      expect(esquema).not.toMatchObject({
+        required: expect.arrayContaining(['temperaturaObservada']),
+      });
+      expect(esquema).toMatchObject({
         required: expect.arrayContaining([
           'equipoId',
-          'temperaturaObservada',
           'minutosTranscurridos',
           'insumosAfectados',
           'accionCorrectiva',
         ]),
       });
+    });
+
+    it('persiste un incidente sin medición y devuelve null', async () => {
+      const { body } = await http
+        .post('/incidentes-cadena-frio')
+        .set('Authorization', auth)
+        .send({ ...reporte, temperaturaObservada: undefined })
+        .expect(201);
+      expect(body.temperaturaObservada).toBeNull();
+      const guardado = await db.manager.findOneByOrFail(
+        incidenteCadenaFrioSchema,
+        { id: body.id },
+      );
+      expect(guardado.temperaturaObservada).toBeNull();
     });
 
     it('ordena el catálogo, incluye el estado de los equipos y persiste la auditoría de cada acceso', async () => {
@@ -295,11 +318,18 @@ describe.skipIf(process.env.RF10_MYSQL_E2E !== '1')(
       ];
       try {
         const migration = new CrearCadenaFrio1795305600000();
+        const temperaturaOpcional = new TemperaturaOpcional1796200000000();
+        await expect(temperaturaOpcional.down(runner)).rejects.toThrow(
+          'Hay incidentes sin medición',
+        );
         await migration.down(runner);
         for (const tabla of tablas) {
           expect(await runner.hasTable(tabla)).toBe(false);
         }
         await migration.up(runner);
+        await temperaturaOpcional.up(runner);
+        await temperaturaOpcional.down(runner);
+        await temperaturaOpcional.up(runner);
         for (const tabla of tablas) {
           expect(await runner.hasTable(tabla)).toBe(true);
         }
