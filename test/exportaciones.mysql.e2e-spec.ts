@@ -7,6 +7,7 @@ import type { App } from 'supertest/types.js';
 import ExcelJS from 'exceljs';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AuditarResponsabilidadExportacion1796100000000 } from '../src/exportaciones/infrastructure/migrations/1796100000000-auditar-responsabilidad-exportacion.js';
 import { CrearLogExportaciones1795713600000 } from '../src/exportaciones/infrastructure/migrations/1795713600000-crear-log-exportaciones.js';
 import { AppModule } from '../src/app.module.js';
 import { Beneficiario } from '../src/beneficiarios/entities/beneficiario.entity.js';
@@ -16,6 +17,8 @@ import {
   MetodoConsentimiento,
 } from '../src/consentimientos/domain/consentimiento.js';
 import { logExportacionSchema } from '../src/exportaciones/infrastructure/log-exportacion.schema.js';
+import { TurnoAtencion } from '../src/turnos/entities/turno-atencion.entity.js';
+import { EstadoTurnoEnum } from '../src/turnos/enums/estado-turno.enum.js';
 import { Rol } from '../src/usuarios/entities/rol.entity.js';
 import { Usuario } from '../src/usuarios/entities/usuario.entity.js';
 import { RolEnum } from '../src/usuarios/enums/rol.enum.js';
@@ -125,11 +128,13 @@ describe.skipIf(process.env.RF18_MYSQL_E2E !== '1')(
     it('revierte y reaplica la migración antes de que exista auditoría', async () => {
       const runner = db.createQueryRunner();
       try {
+        await new AuditarResponsabilidadExportacion1796100000000().down(runner);
         await new CrearLogExportaciones1795713600000().down(runner);
         expect(await runner.hasTable('log_exportaciones_beneficiarios')).toBe(
           false,
         );
         await new CrearLogExportaciones1795713600000().up(runner);
+        await new AuditarResponsabilidadExportacion1796100000000().up(runner);
         expect(await runner.hasTable('log_exportaciones_beneficiarios')).toBe(
           true,
         );
@@ -214,6 +219,113 @@ describe.skipIf(process.env.RF18_MYSQL_E2E !== '1')(
         .expect(201);
       expect(nuevo.body.id).not.toBe(primera.body.id);
       expect((await descargar()).rowCount).toBe(2);
+    });
+
+    it('alinea el resumen, la descarga por asistencia y la auditoría', async () => {
+      const repo = db.getRepository(Beneficiario);
+      const incluida = await repo.save({ ...ficha, nombres: 'Con asistencia' });
+      const excluida = await repo.save({
+        ...ficha,
+        nombres: 'Sin autorización',
+      });
+      const permiso = {
+        aceptado: true,
+        versionTexto: 1,
+        metodo: 'VERBAL_CON_TESTIGO',
+        finalidad: 'REPORTE_ALCALDIA',
+      };
+      await http
+        .post('/beneficiarios/' + incluida.id + '/consentimiento')
+        .set('Authorization', coord)
+        .send(permiso)
+        .expect(201);
+
+      const turno = {
+        emitidoPorUsuarioId: presidenteId,
+        horaLlegada: '11:30:00',
+        estado: EstadoTurnoEnum.ATENDIDO,
+      };
+      await db.manager.insert(TurnoAtencion, [
+        {
+          ...turno,
+          beneficiarioId: incluida.id,
+          fecha: '2026-11-23',
+          numeroTurno: 1,
+        },
+        {
+          ...turno,
+          beneficiarioId: incluida.id,
+          fecha: '2026-11-24',
+          numeroTurno: 1,
+        },
+        {
+          ...turno,
+          beneficiarioId: excluida.id,
+          fecha: '2026-11-24',
+          numeroTurno: 2,
+        },
+        {
+          ...turno,
+          beneficiarioId: incluida.id,
+          fecha: '2026-11-25',
+          numeroTurno: 1,
+          estado: EstadoTurnoEnum.CANCELADO,
+        },
+      ]);
+      const rango = { desde: '2026-11-23', hasta: '2026-11-25' };
+      const resumen = '/exportaciones/beneficiarios/resumen';
+      await http.get(resumen).set('Authorization', coord).expect(403);
+      await http
+        .get(resumen)
+        .set('Authorization', auth)
+        .query(rango)
+        .expect(200, { asistieron: 2, incluidas: 1, excluidas: 1 });
+      const hoja = await descargar({ ...rango, responsabilidadAceptada: true });
+      expect(hoja.rowCount).toBe(2);
+      expect(hoja.getCell('C1').value).toBe('Visitas');
+      expect(hoja.getCell('A2').value).toBe('Con asistencia');
+      expect(hoja.getCell('C2').value).toBe(2);
+      expect(
+        await db.manager.findOneBy(logExportacionSchema, {
+          usuarioId: presidenteId,
+          desde: rango.desde,
+          hasta: rango.hasta,
+          responsabilidadAceptada: true,
+        }),
+      ).toMatchObject({ total: 1 });
+
+      await http
+        .post('/beneficiarios/' + incluida.id + '/consentimiento/revocacion')
+        .set('Authorization', coord)
+        .send({ finalidad: 'REPORTE_ALCALDIA' })
+        .expect(200);
+      await http
+        .get(resumen)
+        .set('Authorization', auth)
+        .query(rango)
+        .expect(200, { asistieron: 2, incluidas: 0, excluidas: 2 });
+    });
+
+    it('protege el registro de cuentas y conserva el acceso de Coordinadora', async () => {
+      const datos = {
+        email: 'operador-nuevo@example.test',
+        password: 'PruebaSegura123!',
+        nombreCompleto: 'Operador de prueba',
+        rol: RolEnum.VOLUNTARIO,
+      };
+      await http.post('/auth/register').send(datos).expect(401);
+      await http
+        .post('/auth/register')
+        .set('Authorization', auth)
+        .send(datos)
+        .expect(403);
+      await http
+        .post('/auth/register')
+        .set('Authorization', coord)
+        .send(datos)
+        .expect(201);
+      await http.get('/usuarios').set('Authorization', coord).expect(200);
+      await http.get('/usuarios').set('Authorization', auth).expect(403);
     });
 
     it('exporta al menos 150 fichas y audita el total por debajo de dos segundos', async () => {

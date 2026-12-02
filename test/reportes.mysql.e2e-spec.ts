@@ -7,6 +7,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CrearConsultasReportes1795800000000 } from '../src/reportes/infrastructure/migrations/1795800000000-crear-consultas-reportes.js';
 import { AppModule } from '../src/app.module.js';
 import { ActaDescarte } from '../src/actas-descarte/infrastructure/adapters/out/persistence/acta-descarte.entity.js';
 import {
@@ -66,14 +67,12 @@ describe.skipIf(process.env.RF16_MYSQL_E2E !== '1')(
       const rol = await db
         .getRepository(Rol)
         .findOneByOrFail({ nombre: RolEnum.PRESIDENTE_JAC });
-      operador = await db
-        .getRepository(Usuario)
-        .save({
-          email: 'rf16@example.test',
-          nombreCompleto: 'Presidente de prueba',
-          password: 'fixture',
-          rol,
-        });
+      operador = await db.getRepository(Usuario).save({
+        email: 'rf16@example.test',
+        nombreCompleto: 'Presidente de prueba',
+        password: 'fixture',
+        rol,
+      });
       auth =
         'Bearer ' +
         (await app
@@ -113,9 +112,10 @@ describe.skipIf(process.env.RF16_MYSQL_E2E !== '1')(
       );
       const runner = db.createQueryRunner();
       try {
-        await db.undoLastMigration();
+        const migracion = new CrearConsultasReportes1795800000000();
+        await migracion.down(runner);
         expect(await runner.hasTable('consultas_reportes_gestion')).toBe(false);
-        await db.runMigrations();
+        await migracion.up(runner);
         expect(await runner.hasTable('consultas_reportes_gestion')).toBe(true);
       } finally {
         await runner.release();

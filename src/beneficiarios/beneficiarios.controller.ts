@@ -1,3 +1,4 @@
+import { proyectarConsentimiento } from '../consentimientos/dto/registrar-consentimiento.dto.js';
 import {
   BadRequestException,
   Body,
@@ -303,7 +304,7 @@ export class BeneficiariosController {
           }
         : {}),
       esMenorEdad,
-      consentimiento,
+      consentimiento: consentimiento && proyectarConsentimiento(consentimiento),
       autorizacionTutor,
       consentimientoImagen:
         imagen &&
