@@ -21,6 +21,7 @@ import { ConsultarAsignacionesUseCase } from './application/use-cases/consultar-
 import { MarcarAsistenciaUseCase } from './application/use-cases/marcar-asistencia.use-case.js';
 import { VoluntariadoController } from './voluntariado.controller.js';
 import { UsuariosModule } from '../usuarios/usuarios.module.js';
+import { InduccionModule } from '../induccion/induccion.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { UsuariosModule } from '../usuarios/usuarios.module.js';
       AsignacionTarea,
     ]),
     UsuariosModule,
+    InduccionModule,
   ],
   controllers: [VoluntariadoController],
   providers: [

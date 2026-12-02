@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   ASIGNACION_TAREA_REPOSITORY_PORT,
@@ -21,6 +22,11 @@ import { AsignacionTareaModel } from '../../domain/models/asignacion-tarea.model
 import { EstacionTrabajoEnum } from '../../enums/estacion-trabajo.enum.js';
 import { EstadoDisponibilidadEnum } from '../../enums/estado-disponibilidad.enum.js';
 import { RolEnum } from '../../../usuarios/enums/rol.enum.js';
+import {
+  INDUCCION_REPOSITORY_PORT,
+  type InduccionRepositoryPort,
+} from '../../../induccion/domain/ports/induccion-repository.port.js';
+import { haCompletadoChecklistInduccion } from '../helpers/checklist-induccion.helper.js';
 
 export interface AsignarTareaInput {
   disponibilidadId: string;
@@ -38,6 +44,9 @@ export class AsignarTareaUseCase {
     private readonly disponibilidadRepo: DisponibilidadVoluntarioRepositoryPort,
     @Inject(USUARIO_REPOSITORY_PORT)
     private readonly usuarioRepo: UsuarioRepositoryPort,
+    @Optional()
+    @Inject(INDUCCION_REPOSITORY_PORT)
+    private readonly induccionRepo?: InduccionRepositoryPort,
   ) {}
 
   async execute(input: AsignarTareaInput): Promise<AsignacionTareaModel> {
@@ -81,12 +90,18 @@ export class AsignarTareaUseCase {
       );
     }
 
+    const checklistCompletado =
+      (await haCompletadoChecklistInduccion(
+        this.induccionRepo,
+        disponibilidad.voluntarioUsuarioId,
+      )) ?? false;
+
     // 5. Guardar la asignación de tarea
     const asignacion = await this.asignacionRepo.save({
       disponibilidadId,
       estacionTrabajo,
       asistenciaConfirmada: false,
-      checklistInduccionCompletado: false,
+      checklistInduccionCompletado: checklistCompletado,
       notasDesempeno: notasDesempeno?.trim() || null,
     });
 

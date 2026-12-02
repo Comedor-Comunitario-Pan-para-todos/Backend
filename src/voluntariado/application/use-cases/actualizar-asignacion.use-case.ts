@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   ASIGNACION_TAREA_REPOSITORY_PORT,
@@ -16,6 +17,11 @@ import {
 import { AsignacionTareaModel } from '../../domain/models/asignacion-tarea.model.js';
 import { EstacionTrabajoEnum } from '../../enums/estacion-trabajo.enum.js';
 import { EstadoDisponibilidadEnum } from '../../enums/estado-disponibilidad.enum.js';
+import {
+  INDUCCION_REPOSITORY_PORT,
+  type InduccionRepositoryPort,
+} from '../../../induccion/domain/ports/induccion-repository.port.js';
+import { haCompletadoChecklistInduccion } from '../helpers/checklist-induccion.helper.js';
 
 export interface ActualizarAsignacionInput {
   asignacionId: string;
@@ -31,6 +37,9 @@ export class ActualizarAsignacionUseCase {
     private readonly asignacionRepo: AsignacionTareaRepositoryPort,
     @Inject(USUARIO_REPOSITORY_PORT)
     private readonly usuarioRepo: UsuarioRepositoryPort,
+    @Optional()
+    @Inject(INDUCCION_REPOSITORY_PORT)
+    private readonly induccionRepo?: InduccionRepositoryPort,
   ) {}
 
   async execute(input: ActualizarAsignacionInput): Promise<AsignacionTareaModel> {
@@ -60,10 +69,18 @@ export class ActualizarAsignacionUseCase {
       );
     }
 
+    const checklistCompletado = await haCompletadoChecklistInduccion(
+      this.induccionRepo,
+      asignacion.disponibilidad?.voluntarioUsuarioId,
+    );
+
     return await this.asignacionRepo.update(asignacionId, {
       estacionTrabajo,
       ...(notasDesempeno !== undefined
         ? { notasDesempeno: notasDesempeno.trim() || null }
+        : {}),
+      ...(checklistCompletado !== undefined
+        ? { checklistInduccionCompletado: checklistCompletado }
         : {}),
     });
   }
