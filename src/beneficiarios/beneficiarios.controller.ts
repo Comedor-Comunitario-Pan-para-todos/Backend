@@ -96,23 +96,7 @@ export class BeneficiariosController {
     @Body() createBeneficiarioDto: CreateBeneficiarioDto,
     @Req() { user }: { user: { id: string; rol: { nombre: RolEnum } } },
   ) {
-    const { nivel, clasificacion, ...datos } = createBeneficiarioDto;
-    if (nivel && datos.nivelRegistro && datos.nivelRegistro !== nivel) {
-      throw new BadRequestException('nivel y nivelRegistro deben coincidir');
-    }
-    const grupo =
-      clasificacion?.sistema === 'RUI' ? 'RUI' : clasificacion?.grupo;
-    if (
-      grupo &&
-      datos.clasificacionSocioeconomica &&
-      datos.clasificacionSocioeconomica !== grupo
-    ) {
-      throw new BadRequestException(
-        'Las clasificaciones enviadas deben coincidir',
-      );
-    }
-    if (nivel) datos.nivelRegistro = nivel;
-    if (grupo) datos.clasificacionSocioeconomica = grupo;
+    const datos = this.normalizarNivelYClasificacion(createBeneficiarioDto);
 
     const beneficiario = await this.beneficiariosService.create(datos, user.id);
     return this.presentarFicha(beneficiario, user);
@@ -193,6 +177,20 @@ export class BeneficiariosController {
     };
   }
 
+  @Get('barrios')
+  @ApiOperation({
+    summary:
+      'Listar barrios únicos registrados en orden alfabético (RF-24)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: [String],
+    description: 'Lista alfabética de barrios registrados',
+  })
+  async listarBarrios(): Promise<string[]> {
+    return this.beneficiariosService.listarBarrios();
+  }
+
   @Get(':id')
   @ApiOperation({
     summary: 'Consultar detalle de un beneficiario por su ID (RF-01, RF-02)',
@@ -218,6 +216,14 @@ export class BeneficiariosController {
     type: BeneficiarioRespuestaDto,
     description: 'Beneficiario actualizado exitosamente',
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos inválidos o campos extendidos en ficha básica',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Sin permiso para modificar campos sensibles',
+  })
   @ApiResponse({ status: 404, description: 'Beneficiario no encontrado' })
   @ApiResponse({
     status: 409,
@@ -228,11 +234,50 @@ export class BeneficiariosController {
     @Body() updateBeneficiarioDto: UpdateBeneficiarioDto,
     @Req() { user }: SolicitudBeneficiario,
   ) {
+    const datos = this.normalizarNivelYClasificacion(updateBeneficiarioDto);
     const beneficiario = await this.beneficiariosService.update(
       id,
-      updateBeneficiarioDto,
+      datos,
+      user,
     );
     return this.presentarFicha(beneficiario, user);
+  }
+
+  private normalizarNivelYClasificacion<
+    T extends {
+      nivel?: CreateBeneficiarioDto['nivel'];
+      nivelRegistro?: CreateBeneficiarioDto['nivelRegistro'];
+      clasificacion?: CreateBeneficiarioDto['clasificacion'] | null;
+      clasificacionSocioeconomica?: string | null;
+    },
+  >(dto: T): Omit<T, 'nivel' | 'clasificacion'> {
+    const { nivel, clasificacion, ...datos } = dto;
+    if (nivel && datos.nivelRegistro && datos.nivelRegistro !== nivel) {
+      throw new BadRequestException('nivel y nivelRegistro deben coincidir');
+    }
+    if (clasificacion === null) {
+      if (datos.clasificacionSocioeconomica) {
+        throw new BadRequestException(
+          'Las clasificaciones enviadas deben coincidir',
+        );
+      }
+      datos.clasificacionSocioeconomica = null;
+    } else {
+      const grupo =
+        clasificacion?.sistema === 'RUI' ? 'RUI' : clasificacion?.grupo;
+      if (
+        grupo &&
+        datos.clasificacionSocioeconomica &&
+        datos.clasificacionSocioeconomica !== grupo
+      ) {
+        throw new BadRequestException(
+          'Las clasificaciones enviadas deben coincidir',
+        );
+      }
+      if (grupo) datos.clasificacionSocioeconomica = grupo;
+    }
+    if (nivel) datos.nivelRegistro = nivel;
+    return datos;
   }
 
   private async presentarFicha(
