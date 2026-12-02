@@ -58,3 +58,21 @@ export class ConsentimientoRegistradoDto extends RegistrarConsentimientoDto {
   @ApiProperty({ type: String, format: 'date-time' })
   registradoEn: Date;
 }
+
+export class ConsentimientoRespuestaDto extends ConsentimientoRegistradoDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  versionPolitica: number;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt: Date;
+}
+
+export function proyectarConsentimiento<
+  T extends { versionTexto: number; registradoEn: Date },
+>(registro: T) {
+  return {
+    ...registro,
+    versionPolitica: registro.versionTexto,
+    createdAt: registro.registradoEn,
+  };
+}

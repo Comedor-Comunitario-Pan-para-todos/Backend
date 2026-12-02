@@ -37,6 +37,11 @@ export class AuthController {
     }
 
     @Post('register')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(RolEnum.COORDINADORA)
+    @ApiBearerAuth()
+    @ApiResponse({ status: 401, description: 'Autenticación requerida' })
+    @ApiResponse({ status: 403, description: 'Exclusivo de Coordinadora' })
     @ApiOperation({ summary: 'Registrar un nuevo usuario con rol asignado' })
     @ApiResponse({ status: 201, description: 'Usuario creado exitosamente' })
     @ApiResponse({ status: 409, description: 'El correo ya existe' })

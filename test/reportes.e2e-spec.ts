@@ -10,6 +10,7 @@ import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard.js';
 import { ReporteGestionService } from '../src/reportes/application/reporte-gestion.service.js';
+import { ReporteTrazabilidadService } from '../src/reportes/application/reporte-trazabilidad.service.js';
 import { REPORTE_GESTION_REPOSITORIO } from '../src/reportes/domain/reporte-gestion.js';
 import { ReportesController } from '../src/reportes/reportes.controller.js';
 import { RolEnum } from '../src/usuarios/enums/rol.enum.js';
@@ -35,18 +36,17 @@ describe('Reporte de gestión (HTTP)', () => {
       controllers: [ReportesController],
       providers: [
         ReporteGestionService,
+        { provide: ReporteTrazabilidadService, useValue: {} },
         { provide: REPORTE_GESTION_REPOSITORIO, useValue: { consultar } },
       ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
-          const req = context
-            .switchToHttp()
-            .getRequest<{
-              headers: { authorization?: string };
-              user?: unknown;
-            }>();
+          const req = context.switchToHttp().getRequest<{
+            headers: { authorization?: string };
+            user?: unknown;
+          }>();
           if (!req.headers.authorization) throw new UnauthorizedException();
           req.user = {
             id: 'operador',
